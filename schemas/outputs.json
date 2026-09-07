@@ -1,0 +1,242 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://psma.com/emas/outputs.json",
+    "$comment": "SPDX-License-Identifier: MIT",
+    "title": "outputs",
+    "description": "Outputs computed for one operating point of an electromechanical component. Each named block is independently optional; every block carries the PEAS outputBase {origin, methodUsed} provenance shell, sealed with top-level unevaluatedProperties:false. The top-level EMAS document holds an array of these -- outputs[i] aligns positionally with inputs.operatingPoints[i].",
+    "type": "object",
+    "properties": {
+        "contactLoss": {
+            "description": "Conduction loss in the closed contacts under the operating point's current.",
+            "$ref": "#/$defs/contactLossOutput"
+        },
+        "inputLoss": {
+            "description": "Power drawn by the driven input (relay coil or control port). Zero for a switch.",
+            "$ref": "#/$defs/inputLossOutput"
+        },
+        "temperature": {
+            "description": "Temperature reached under the operating point's total dissipation.",
+            "$ref": "#/$defs/temperatureOutput"
+        },
+        "contactStress": {
+            "description": "Switched load compared against the contact rating for the operating point's load type.",
+            "$ref": "#/$defs/contactStressOutput"
+        },
+        "lifetime": {
+            "description": "Predicted number of operations before contact end of life under this load.",
+            "$ref": "#/$defs/lifetimeOutput"
+        },
+        "timing": {
+            "description": "Operate / release / bounce timing under the operating point's drive conditions.",
+            "$ref": "#/$defs/timingOutput"
+        }
+    },
+    "required": [],
+    "$defs": {
+        "contactLossOutput": {
+            "title": "contactLossOutput",
+            "allOf": [
+                {
+                    "$ref": "https://psma.com/peas/outputs/outputBase.json"
+                },
+                {
+                    "type": "object",
+                    "properties": {
+                        "totalDissipation": {
+                            "description": "Total power dissipated in the contacts, in W.",
+                            "type": "number",
+                            "minimum": 0
+                        },
+                        "rmsCurrent": {
+                            "description": "RMS current through the contacts used in the calculation, in A.",
+                            "type": "number",
+                            "minimum": 0
+                        },
+                        "contactResistance": {
+                            "description": "Contact resistance used in the calculation, in Ohm.",
+                            "type": "number",
+                            "minimum": 0
+                        },
+                        "voltageDrop": {
+                            "description": "Voltage dropped across the closed contacts, in V.",
+                            "type": "number",
+                            "minimum": 0
+                        }
+                    },
+                    "required": [
+                        "totalDissipation"
+                    ]
+                }
+            ],
+            "unevaluatedProperties": false
+        },
+        "inputLossOutput": {
+            "title": "inputLossOutput",
+            "allOf": [
+                {
+                    "$ref": "https://psma.com/peas/outputs/outputBase.json"
+                },
+                {
+                    "type": "object",
+                    "properties": {
+                        "holdingPower": {
+                            "description": "Steady-state power drawn to hold the relay operated, in W.",
+                            "type": "number",
+                            "minimum": 0
+                        },
+                        "holdingCurrent": {
+                            "description": "Steady-state input current, in A.",
+                            "type": "number",
+                            "minimum": 0
+                        },
+                        "averagePower": {
+                            "description": "Input power averaged over the duty cycle of the operating point, in W.",
+                            "type": "number",
+                            "minimum": 0
+                        }
+                    },
+                    "required": [
+                        "holdingPower"
+                    ]
+                }
+            ],
+            "unevaluatedProperties": false
+        },
+        "temperatureOutput": {
+            "title": "temperatureOutput",
+            "allOf": [
+                {
+                    "$ref": "https://psma.com/peas/outputs/outputBase.json"
+                },
+                {
+                    "type": "object",
+                    "properties": {
+                        "ambientTemperature": {
+                            "description": "Ambient temperature assumed for this calculation, in Celsius.",
+                            "type": "number"
+                        },
+                        "temperatureRise": {
+                            "description": "Rise above ambient, in Kelvin.",
+                            "type": "number"
+                        },
+                        "bodyTemperature": {
+                            "description": "Resulting body temperature, in Celsius.",
+                            "type": "number"
+                        },
+                        "withinRating": {
+                            "description": "True when bodyTemperature stays inside the datasheet operating range.",
+                            "type": "boolean"
+                        }
+                    },
+                    "required": [
+                        "bodyTemperature"
+                    ]
+                }
+            ],
+            "unevaluatedProperties": false
+        },
+        "contactStressOutput": {
+            "title": "contactStressOutput",
+            "allOf": [
+                {
+                    "$ref": "https://psma.com/peas/outputs/outputBase.json"
+                },
+                {
+                    "type": "object",
+                    "properties": {
+                        "switchedCurrent": {
+                            "description": "Current actually switched at this operating point, in A.",
+                            "type": "number",
+                            "minimum": 0
+                        },
+                        "switchedVoltage": {
+                            "description": "Voltage actually switched at this operating point, in V.",
+                            "type": "number",
+                            "minimum": 0
+                        },
+                        "currentMargin": {
+                            "description": "switchedCurrent / ratedCurrent for the applicable load type. < 1 means within rating.",
+                            "type": "number",
+                            "minimum": 0
+                        },
+                        "voltageMargin": {
+                            "description": "switchedVoltage / ratedVoltage. < 1 means within rating.",
+                            "type": "number",
+                            "minimum": 0
+                        }
+                    },
+                    "required": []
+                }
+            ],
+            "unevaluatedProperties": false
+        },
+        "lifetimeOutput": {
+            "title": "lifetimeOutput",
+            "allOf": [
+                {
+                    "$ref": "https://psma.com/peas/outputs/outputBase.json"
+                },
+                {
+                    "type": "object",
+                    "properties": {
+                        "operations": {
+                            "description": "Predicted operations to end of life at this load, dimensionless.",
+                            "type": "integer",
+                            "minimum": 0
+                        },
+                        "years": {
+                            "description": "Predicted service life at the operating point's switching rate, in years.",
+                            "type": "number",
+                            "minimum": 0
+                        },
+                        "limitingMechanism": {
+                            "description": "Which wear-out mechanism sets the predicted life.",
+                            "type": "string",
+                            "enum": [
+                                "contactErosion",
+                                "contactWelding",
+                                "mechanicalWear",
+                                "coilInsulation",
+                                "semiconductorWearout"
+                            ]
+                        }
+                    },
+                    "required": [
+                        "operations"
+                    ]
+                }
+            ],
+            "unevaluatedProperties": false
+        },
+        "timingOutput": {
+            "title": "timingOutput",
+            "allOf": [
+                {
+                    "$ref": "https://psma.com/peas/outputs/outputBase.json"
+                },
+                {
+                    "type": "object",
+                    "properties": {
+                        "operateTime": {
+                            "description": "Time from input energisation to contact make at this drive level, in s.",
+                            "type": "number",
+                            "minimum": 0
+                        },
+                        "releaseTime": {
+                            "description": "Time from de-energisation to contact break, in s.",
+                            "type": "number",
+                            "minimum": 0
+                        },
+                        "bounceTime": {
+                            "description": "Contact bounce duration, in s.",
+                            "type": "number",
+                            "minimum": 0
+                        }
+                    },
+                    "required": []
+                }
+            ],
+            "unevaluatedProperties": false
+        }
+    }
+}

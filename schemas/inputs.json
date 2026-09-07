@@ -1,0 +1,30 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://psma.com/emas/inputs.json",
+    "$comment": "SPDX-License-Identifier: MIT",
+    "title": "inputs",
+    "description": "The description of the inputs that can be used to design or evaluate an electromechanical component. Mirrors the RAS / CAS / SAS inputs structure (operatingPoints[] + designRequirements). Operating points use the PEAS multiPortOperatingPoint template, not the two-terminal one: a relay has at least two electrically independent circuits (the coil and each contact pole) and their excitations are not the same waveform.",
+    "type": "object",
+    "properties": {
+        "operatingPoints": {
+            "description": "Data describing the operating points. Port labels are free-form; the EMAS convention is 'coil' (or 'control') for the driven input and 'pole1', 'pole2', ... for the switched circuits.",
+            "title": "operatingPoints",
+            "type": "array",
+            "items": {
+                "$ref": "https://psma.com/peas/inputs/multiPortOperatingPoint.json"
+            },
+            "minItems": 1
+        },
+        "designRequirements": {
+            "description": "Data describing the design requirements",
+            "title": "designRequirements",
+            "$ref": "./inputs/designRequirements.json"
+        }
+    },
+    "required": [
+        "operatingPoints",
+        "designRequirements"
+    ],
+    "$defs": {},
+    "additionalProperties": false
+}

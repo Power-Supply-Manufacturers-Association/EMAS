@@ -1,0 +1,224 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://psma.com/emas/inputs/designRequirements.json",
+    "$comment": "SPDX-License-Identifier: MIT",
+    "title": "designRequirements",
+    "description": "The list of requirements that an EMAS component (relay or switch) must comply with. Built on top of the PEAS designRequirementsBase mixin, with a deviceType discriminator that drives the per-type oneOf -- the RAS/SAS pattern. Closed via top-level unevaluatedProperties: base fields validate, unknown keys are rejected.",
+    "allOf": [
+        {
+            "$ref": "https://psma.com/peas/utils.json#/$defs/designRequirementsBase"
+        },
+        {
+            "type": "object",
+            "properties": {
+                "deviceType": {
+                    "description": "Required device type. Drives the per-type oneOf below and aligns with the EMAS top-level field name.",
+                    "type": "string",
+                    "enum": [
+                        "relay",
+                        "switch"
+                    ]
+                },
+                "contactForm": {
+                    "description": "Required contact arrangement. Shared by both device types because it is the one requirement every electromechanical selection starts from.",
+                    "$ref": "https://psma.com/emas/utils.json#/$defs/contactForm"
+                },
+                "minimumSwitchedCurrent": {
+                    "description": "Minimum switched-current rating the contacts must carry, in A.",
+                    "type": "number",
+                    "minimum": 0
+                },
+                "minimumSwitchedVoltage": {
+                    "description": "Minimum switched-voltage rating the contacts must withstand, in V.",
+                    "type": "number",
+                    "minimum": 0
+                },
+                "switchedVoltageType": {
+                    "$ref": "https://psma.com/emas/utils.json#/$defs/currentType"
+                },
+                "loadType": {
+                    "description": "Character of the load being switched. A contact rating is only comparable within one load type.",
+                    "type": "string",
+                    "enum": [
+                        "resistive",
+                        "inductive",
+                        "motor",
+                        "lamp",
+                        "capacitive",
+                        "pilotDuty",
+                        "dryCircuit"
+                    ]
+                },
+                "minimumElectricalLife": {
+                    "description": "Minimum required switching operations under load, dimensionless.",
+                    "type": "integer",
+                    "minimum": 0
+                },
+                "minimumMechanicalLife": {
+                    "description": "Minimum required actuations with no load, dimensionless.",
+                    "type": "integer",
+                    "minimum": 0
+                },
+                "minimumDielectricStrength": {
+                    "description": "Minimum required withstand voltage between isolated circuits, in V RMS.",
+                    "type": "number",
+                    "minimum": 0
+                },
+                "allowedMountingTypes": {
+                    "description": "Subset of mounting methods acceptable for this design. If absent, all are allowed.",
+                    "type": "array",
+                    "items": {
+                        "$ref": "https://psma.com/emas/utils.json#/$defs/mountingType"
+                    },
+                    "minItems": 1,
+                    "uniqueItems": true
+                },
+                "minimumSealing": {
+                    "description": "Weakest acceptable degree of enclosure sealing.",
+                    "$ref": "https://psma.com/emas/utils.json#/$defs/sealing"
+                }
+            },
+            "required": [
+                "deviceType"
+            ],
+            "oneOf": [
+                {
+                    "description": "Relay-specific requirements. `driveVoltage` is required because a relay that cannot be driven by the available rail is not a candidate, whatever its contacts do -- it is the one requirement with no default.",
+                    "properties": {
+                        "deviceType": {
+                            "const": "relay"
+                        },
+                        "driveVoltage": {
+                            "description": "Voltage available to drive the relay input (coil or control port), in V.",
+                            "$ref": "https://psma.com/peas/utils.json#/$defs/dimensionWithTolerance"
+                        },
+                        "driveVoltageType": {
+                            "$ref": "https://psma.com/emas/utils.json#/$defs/currentType"
+                        },
+                        "maximumDrivePower": {
+                            "description": "Maximum power the driving circuit can supply to the input, in W.",
+                            "type": "number",
+                            "minimum": 0
+                        },
+                        "maximumOperateTime": {
+                            "description": "Maximum acceptable time from energisation to contact make, in s.",
+                            "type": "number",
+                            "minimum": 0
+                        },
+                        "maximumReleaseTime": {
+                            "description": "Maximum acceptable time from de-energisation to contact break, in s.",
+                            "type": "number",
+                            "minimum": 0
+                        },
+                        "actuationMode": {
+                            "description": "Required latching behaviour.",
+                            "type": "string",
+                            "enum": [
+                                "monostable",
+                                "bistable"
+                            ]
+                        },
+                        "role": {
+                            "description": "Relay role in the converter.",
+                            "type": "string",
+                            "enum": [
+                                "inrushBypass",
+                                "outputDisconnect",
+                                "inputDisconnect",
+                                "crowbar",
+                                "contactor",
+                                "prechargeBypass",
+                                "signalRouting",
+                                "safetyInterlock",
+                                "loadShedding"
+                            ]
+                        },
+                        "allowedTechnologies": {
+                            "description": "Subset of relay technologies acceptable for this design. If absent, all are allowed.",
+                            "type": "array",
+                            "items": {
+                                "$ref": "https://psma.com/emas/relay.json#/$defs/technology"
+                            },
+                            "minItems": 1,
+                            "uniqueItems": true
+                        }
+                    },
+                    "required": [
+                        "driveVoltage"
+                    ]
+                },
+                {
+                    "description": "Switch-specific requirements. `actuatorType` is required because a switch with the right contacts and the wrong actuator is the wrong part -- the actuator is what the requirement is actually about.",
+                    "properties": {
+                        "deviceType": {
+                            "const": "switch"
+                        },
+                        "actuatorType": {
+                            "description": "Required actuator mechanism.",
+                            "$ref": "https://psma.com/emas/switch.json#/$defs/actuatorType"
+                        },
+                        "positions": {
+                            "description": "Required number of actuator positions, dimensionless.",
+                            "type": "integer",
+                            "minimum": 2
+                        },
+                        "positionSequence": {
+                            "description": "Required position order, e.g. ['on','off','momentaryOn'].",
+                            "type": "array",
+                            "items": {
+                                "$ref": "https://psma.com/emas/switch.json#/$defs/position"
+                            },
+                            "minItems": 2
+                        },
+                        "detented": {
+                            "description": "True when the switch must maintain its position; false when it must spring back.",
+                            "type": "boolean"
+                        },
+                        "maximumActuationForce": {
+                            "description": "Maximum acceptable operating force, in N.",
+                            "type": "number",
+                            "minimum": 0
+                        },
+                        "illuminated": {
+                            "description": "True when integral illumination is required.",
+                            "type": "boolean"
+                        },
+                        "tripRatedCurrent": {
+                            "description": "Required trip current rating, in A. Meaningful only when a circuit breaker is being selected.",
+                            "type": "number",
+                            "exclusiveMinimum": 0
+                        },
+                        "role": {
+                            "description": "Switch role in the converter.",
+                            "type": "string",
+                            "enum": [
+                                "mainsDisconnect",
+                                "outputDisconnect",
+                                "overcurrentProtection",
+                                "userInterface",
+                                "configuration",
+                                "safetyInterlock",
+                                "limitDetection",
+                                "modeSelection"
+                            ]
+                        },
+                        "allowedTechnologies": {
+                            "description": "Subset of switch technologies acceptable for this design. If absent, all are allowed.",
+                            "type": "array",
+                            "items": {
+                                "$ref": "https://psma.com/emas/switch.json#/$defs/technology"
+                            },
+                            "minItems": 1,
+                            "uniqueItems": true
+                        }
+                    },
+                    "required": [
+                        "actuatorType"
+                    ]
+                }
+            ]
+        }
+    ],
+    "$defs": {},
+    "unevaluatedProperties": false
+}

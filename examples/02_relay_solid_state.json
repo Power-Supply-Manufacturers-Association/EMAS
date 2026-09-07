@@ -1,0 +1,203 @@
+{
+  "inputs": {
+    "operatingPoints": [
+      {
+        "name": "resistive heater, 8 A on 240 Vac, driven from a 3.3 V GPIO",
+        "conditions": {
+          "ambientTemperature": 55
+        },
+        "excitationsPerPort": [
+          {
+            "port": "control",
+            "excitation": {
+              "frequency": 0,
+              "voltage": {
+                "processed": {
+                  "label": "custom",
+                  "offset": 3.3,
+                  "peak": 3.3
+                }
+              },
+              "current": {
+                "processed": {
+                  "label": "custom",
+                  "offset": 0.011,
+                  "peak": 0.011
+                }
+              }
+            }
+          },
+          {
+            "port": "pole1",
+            "excitation": {
+              "frequency": 50,
+              "voltage": {
+                "processed": {
+                  "label": "sinusoidal",
+                  "peak": 339,
+                  "offset": 0
+                }
+              },
+              "current": {
+                "processed": {
+                  "label": "sinusoidal",
+                  "peak": 11.3,
+                  "offset": 0
+                }
+              }
+            }
+          }
+        ]
+      }
+    ],
+    "designRequirements": {
+      "name": "240 Vac heater contactor, logic driven, silent, 10^7 operations",
+      "deviceType": "relay",
+      "driveVoltage": {
+        "minimum": 3,
+        "nominal": 3.3,
+        "maximum": 32
+      },
+      "driveVoltageType": "dc",
+      "contactForm": {
+        "poles": 1,
+        "throw": "normallyOpen"
+      },
+      "minimumSwitchedCurrent": 8,
+      "minimumSwitchedVoltage": 240,
+      "switchedVoltageType": "ac",
+      "loadType": "resistive",
+      "minimumElectricalLife": 10000000,
+      "minimumDielectricStrength": 4000,
+      "role": "loadShedding",
+      "allowedTechnologies": [
+        "solidState"
+      ]
+    }
+  },
+  "relay": {
+    "manufacturerInfo": {
+      "name": "TE Connectivity",
+      "reference": "SSRT-240D10",
+      "status": "production",
+      "family": "Potter & Brumfield SSR",
+      "description": "Solid State Relay, Zero Cross, 1 Form A SPST-NO, 10 A Contact Rating, 3 - 32 VDC Control Voltage, Panel Mount",
+      "datasheetInfo": {
+        "part": {
+          "partNumber": "SSRT-240D10",
+          "series": "Potter & Brumfield SSR",
+          "description": "Solid State Relay, Zero Cross, 1 Form A SPST-NO, 10 A Contact Rating, 3 - 32 VDC Control Voltage, Panel Mount",
+          "technology": "solidState",
+          "subType": "generalPurposePower",
+          "actuationMode": "monostable"
+        },
+        "electrical": {
+          "input": {
+            "inputType": "optoIsolated",
+            "controlVoltage": {
+              "minimum": 3,
+              "nominal": 12,
+              "maximum": 32
+            },
+            "controlVoltageType": "dc",
+            "controlCurrent": 0.011,
+            "turnOnVoltage": 3,
+            "turnOffVoltage": 1,
+            "zeroCrossSwitching": true
+          },
+          "contacts": {
+            "form": {
+              "poles": 1,
+              "throw": "normallyOpen",
+              "form": "A"
+            },
+            "ratedCurrent": 10,
+            "ratedVoltage": 280,
+            "ratedVoltageType": "ac",
+            "minimumVoltage": 24,
+            "ratings": [
+              {
+                "current": 10,
+                "voltage": 280,
+                "voltageType": "ac",
+                "loadType": "resistive"
+              },
+              {
+                "current": 5,
+                "voltage": 280,
+                "voltageType": "ac",
+                "loadType": "inductive"
+              }
+            ],
+            "electricalLife": 100000000
+          },
+          "isolation": {
+            "dielectricStrengthInputToContact": 4000,
+            "insulationResistance": 1000000000,
+            "isolationClass": "reinforced"
+          },
+          "operateTime": 0.0083,
+          "releaseTime": 0.0083
+        },
+        "thermal": {
+          "operatingTemperature": {
+            "minimum": -30,
+            "maximum": 80
+          },
+          "storageTemperature": {
+            "minimum": -40,
+            "maximum": 100
+          }
+        },
+        "mechanical": {
+          "case": "SSR panel",
+          "mountingType": [
+            "panel",
+            "chassis"
+          ],
+          "sealing": "environmentallySealed",
+          "assemblyType": "screw",
+          "shapeType": "rectangular",
+          "terminalCount": 4,
+          "length": {
+            "nominal": 0.0584
+          },
+          "width": {
+            "nominal": 0.0445
+          },
+          "height": {
+            "nominal": 0.0234
+          }
+        },
+        "provenance": [
+          {
+            "source": "manufacturerDatasheet",
+            "verification": "seriesConfirmed",
+            "verificationDate": "2026-09-07",
+            "sourceName": "TE Connectivity solid state relay datasheet",
+            "retrievedDate": "2026-09-07"
+          }
+        ]
+      }
+    }
+  },
+  "outputs": [
+    {
+      "contactLoss": {
+        "origin": "simulation",
+        "methodUsed": "triac forward drop x RMS current",
+        "totalDissipation": 9.6,
+        "rmsCurrent": 8,
+        "voltageDrop": 1.2
+      },
+      "temperature": {
+        "origin": "simulation",
+        "methodUsed": "datasheet Rth(j-a) with no heatsink",
+        "ambientTemperature": 55,
+        "temperatureRise": 38,
+        "bodyTemperature": 93,
+        "withinRating": false
+      }
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "connector": {
+    "manufacturerInfo": {
+      "name": "TE Connectivity",
+      "reference": "118362-000",
+      "status": "production",
+      "datasheetInfo": {
+        "part": {
+          "partNumber": "118362-000",
+          "description": "Receptacle, Housing Kit, Crimp, Shielded, Gold (Au), UL 94V-0, 2.54 mm [.1 in] Centerline, 1500 VAC, Wire & Cable, Power & Signal",
+          "series": "TE Connectivity"
+        },
+        "electrical": {
+          "ratedCurrentPerContact": 5.0,
+          "ratedVoltage": 1500.0
+        },
+        "mechanical": {
+          "pitch": 0.00254
+        },
+        "environmental": {
+          "operatingTemperature": {
+            "minimum": -65.0,
+            "maximum": 125.0
+          }
+        }
+      },
+      "family": "TE Connectivity",
+      "description": "Receptacle, Housing Kit, Crimp, Shielded, Gold (Au), UL 94V-0, 2.54 mm [.1 in] Centerline, 1500 VAC, Wire & Cable, Power & Signal"
+    }
+  }
+}

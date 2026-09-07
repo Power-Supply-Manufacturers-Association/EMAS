@@ -1,0 +1,11 @@
+# CMake build trees
+build/
+build-wasm/
+cmake-build-*/
+*.o
+*.a
+*.so
+__pycache__/
+.DS_Store
+
+.pytest_cache/

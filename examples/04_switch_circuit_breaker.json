@@ -1,0 +1,180 @@
+{
+  "inputs": {
+    "operatingPoints": [
+      {
+        "name": "nominal 8 A DC bus feed",
+        "conditions": {
+          "ambientTemperature": 45
+        },
+        "excitationsPerPort": [
+          {
+            "port": "pole1",
+            "excitation": {
+              "frequency": 0,
+              "voltage": {
+                "processed": {
+                  "label": "custom",
+                  "offset": 48,
+                  "peak": 48
+                }
+              },
+              "current": {
+                "processed": {
+                  "label": "custom",
+                  "offset": 8,
+                  "peak": 8
+                }
+              }
+            }
+          }
+        ]
+      }
+    ],
+    "designRequirements": {
+      "name": "48 V DC bus branch protection, resettable, panel accessible",
+      "deviceType": "switch",
+      "actuatorType": "toggle",
+      "tripRatedCurrent": 10,
+      "contactForm": {
+        "poles": 1,
+        "throw": "normallyOpen"
+      },
+      "minimumSwitchedCurrent": 10,
+      "minimumSwitchedVoltage": 65,
+      "switchedVoltageType": "dc",
+      "loadType": "resistive",
+      "role": "overcurrentProtection",
+      "allowedTechnologies": [
+        "circuitBreaker"
+      ],
+      "allowedMountingTypes": [
+        "panel"
+      ]
+    }
+  },
+  "switch": {
+    "manufacturerInfo": {
+      "name": "TE Connectivity",
+      "reference": "1393125-4",
+      "status": "production",
+      "family": "Potter & Brumfield",
+      "description": "10 A, 1 Pole, Thermal Circuit Breaker, Series Trip, 65 VDC, 250 VAC, Trip-Free - Switchable, White Actuator, 4 - 25 seconds Trip Time at 200%, Potter & Brumfield W28",
+      "datasheetInfo": {
+        "part": {
+          "partNumber": "1393125-4",
+          "series": "Potter & Brumfield",
+          "description": "10 A, 1 Pole, Thermal Circuit Breaker, Series Trip, 65 VDC, 250 VAC, Trip-Free - Switchable, White Actuator, 4 - 25 seconds Trip Time at 200%, Potter & Brumfield W28",
+          "technology": "circuitBreaker",
+          "subType": "generalPurpose"
+        },
+        "electrical": {
+          "contacts": {
+            "form": {
+              "poles": 1
+            },
+            "ratedCurrent": 10,
+            "ratedVoltage": 250,
+            "ratedVoltageType": "ac",
+            "ratings": [
+              {
+                "current": 10,
+                "voltage": 250,
+                "voltageType": "ac",
+                "loadType": "resistive"
+              },
+              {
+                "current": 10,
+                "voltage": 65,
+                "voltageType": "dc",
+                "loadType": "resistive"
+              }
+            ],
+            "mechanicalLife": 10000
+          },
+          "trip": {
+            "mechanism": "thermal",
+            "sensingConfiguration": "series",
+            "ratedCurrent": 10,
+            "tripFree": true,
+            "resettable": true,
+            "interruptingCapacity": 1000,
+            "ambientCompensated": false,
+            "tripCurve": {
+              "currentMultiple": [
+                1.35,
+                2,
+                4,
+                6
+              ],
+              "time": [
+                3600,
+                25,
+                4.5,
+                1.6
+              ],
+              "bound": "maximum"
+            }
+          },
+          "isolation": {
+            "dielectricStrengthAcrossOpenContact": 1500
+          }
+        },
+        "thermal": {
+          "operatingTemperature": {
+            "minimum": -40,
+            "maximum": 85
+          }
+        },
+        "mechanical": {
+          "case": "W28 single pole",
+          "mountingType": [
+            "panel"
+          ],
+          "assemblyType": "screw",
+          "shapeType": "rectangular",
+          "actuatorType": "toggle",
+          "actuatorProfile": "extended",
+          "actuatorColor": "White",
+          "positions": 2,
+          "positionSequence": [
+            "on",
+            "off"
+          ],
+          "detented": true,
+          "illuminated": false,
+          "terminalCount": 2,
+          "length": {
+            "nominal": 0.0432
+          },
+          "width": {
+            "nominal": 0.0135
+          },
+          "height": {
+            "nominal": 0.0349
+          }
+        },
+        "provenance": [
+          {
+            "source": "manufacturerDatasheet",
+            "verification": "seriesConfirmed",
+            "verificationDate": "2026-09-07",
+            "sourceName": "TE Potter & Brumfield W28 series datasheet",
+            "retrievedDate": "2026-09-07"
+          }
+        ]
+      }
+    }
+  },
+  "outputs": [
+    {
+      "contactStress": {
+        "origin": "simulation",
+        "methodUsed": "operating point vs trip rating",
+        "switchedCurrent": 8,
+        "switchedVoltage": 48,
+        "currentMargin": 0.8,
+        "voltageMargin": 0.738
+      }
+    }
+  ]
+}

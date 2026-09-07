@@ -1,0 +1,336 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://psma.com/emas/relay.json",
+    "$comment": "SPDX-License-Identifier: MIT",
+    "title": "relay",
+    "description": "Relay component data: a contact set operated by a driven electrical input. The presence of the 'relay' field at the top level of an EMAS (or PEAS) document discriminates the device type -- there is no deviceType property. What separates a relay from a switch in this schema is `part.technology`: the relay and switch technology enums are disjoint, so a relay document can never satisfy switch.json and vice versa.",
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+        "manufacturerInfo": {
+            "title": "relayManufacturerInfo",
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "name": {
+                    "$ref": "https://psma.com/peas/utils.json#/$defs/manufacturerInfo/properties/name"
+                },
+                "reference": {
+                    "$ref": "https://psma.com/peas/utils.json#/$defs/manufacturerInfo/properties/reference"
+                },
+                "status": {
+                    "$ref": "https://psma.com/peas/utils.json#/$defs/manufacturerInfo/properties/status"
+                },
+                "description": {
+                    "$ref": "https://psma.com/peas/utils.json#/$defs/manufacturerInfo/properties/description"
+                },
+                "orderCode": {
+                    "$ref": "https://psma.com/peas/utils.json#/$defs/manufacturerInfo/properties/orderCode"
+                },
+                "datasheetUrl": {
+                    "$ref": "https://psma.com/peas/utils.json#/$defs/manufacturerInfo/properties/datasheetUrl"
+                },
+                "spiceModel": {
+                    "$ref": "https://psma.com/peas/utils.json#/$defs/manufacturerInfo/properties/spiceModel"
+                },
+                "family": {
+                    "$ref": "https://psma.com/peas/utils.json#/$defs/manufacturerInfo/properties/family"
+                },
+                "datasheetInfo": {
+                    "$ref": "#/$defs/datasheetInfo"
+                }
+            },
+            "required": [
+                "name",
+                "datasheetInfo"
+            ]
+        },
+        "distributorsInfo": {
+            "description": "Where to buy this component",
+            "type": "array",
+            "items": {
+                "$ref": "https://psma.com/peas/utils.json#/$defs/distributorInfo"
+            }
+        }
+    },
+    "anyOf": [
+        {
+            "description": "A sourced part: carries its manufacturer + datasheet.",
+            "required": [
+                "manufacturerInfo"
+            ]
+        },
+        {
+            "description": "A pre-sourcing seed: an empty relay object whose requirements live in the enclosing document's inputs.designRequirements (mirrors the RAS/CAS/SAS seed-friendliness rule).",
+            "maxProperties": 0
+        }
+    ],
+    "$defs": {
+        "technology": {
+            "title": "relayTechnology",
+            "description": "How the relay actually switches -- its construction, not its application. Disjoint from switchTechnology by construction: that disjointness is what stops a relay validating as a switch. Application ('general purpose power', 'time delay') is `subType`, which is a different axis and must not be folded in here.",
+            "type": "string",
+            "enum": [
+                "electromechanical",
+                "reed",
+                "solidState",
+                "hybrid",
+                "mercuryWetted"
+            ]
+        },
+        "subType": {
+            "title": "relaySubType",
+            "description": "Application family, orthogonal to `technology`. A time-delay relay and a general-purpose power relay are both electromechanical.",
+            "type": "string",
+            "enum": [
+                "generalPurposePower",
+                "signal",
+                "contactor",
+                "timeDelay",
+                "highVoltage",
+                "highCurrent",
+                "automotive",
+                "intelligent",
+                "protective",
+                "safety",
+                "rf",
+                "batteryDisconnect",
+                "other"
+            ]
+        },
+        "datasheetInfo": {
+            "title": "relayDatasheetInfo",
+            "description": "All information extracted from the relay datasheet. Only `part` is required. That is deliberate and measured: across the 4,693 real TE relay records this schema was designed against, part identification is present on 100%, contact form on 93.3% and coil voltage on 83.6% -- so requiring anything electrical would reject real, correctly-imported parts. See docs/schema.md for the full coverage table and the list of fields that are currently sourced on nothing at all.",
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "part": {
+                    "$ref": "#/$defs/part"
+                },
+                "electrical": {
+                    "$ref": "#/$defs/electrical"
+                },
+                "thermal": {
+                    "$ref": "#/$defs/thermal"
+                },
+                "mechanical": {
+                    "$ref": "#/$defs/mechanical"
+                },
+                "provenance": {
+                    "description": "Data-provenance trail.",
+                    "$ref": "https://psma.com/peas/utils.json#/$defs/provenance"
+                }
+            },
+            "required": [
+                "part"
+            ]
+        },
+        "part": {
+            "title": "relayPart",
+            "description": "Basic relay part identification. Extends the PEAS datasheetInfoPartBase mixin; sealed once at the top with unevaluatedProperties:false so the base's fields validate and unknown keys are still rejected.",
+            "allOf": [
+                {
+                    "$ref": "https://psma.com/peas/utils.json#/$defs/datasheetInfoPartBase"
+                },
+                {
+                    "type": "object",
+                    "properties": {
+                        "technology": {
+                            "$ref": "#/$defs/technology"
+                        },
+                        "subType": {
+                            "$ref": "#/$defs/subType"
+                        },
+                        "actuationMode": {
+                            "description": "Whether the relay returns to its rest state when the input is removed ('monostable') or holds its last state ('bistable', a latching relay).",
+                            "type": "string",
+                            "enum": [
+                                "monostable",
+                                "bistable"
+                            ]
+                        }
+                    },
+                    "required": [
+                        "technology"
+                    ]
+                }
+            ],
+            "unevaluatedProperties": false
+        },
+        "electrical": {
+            "title": "relayElectrical",
+            "description": "The two electrically independent circuits of a relay -- the driven `input` and the switched `contacts` -- plus the isolation between them. Nothing is required: a record may legitimately know the contact set and not the coil, or the reverse.",
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "input": {
+                    "$ref": "#/$defs/input"
+                },
+                "contacts": {
+                    "$ref": "./utils.json#/$defs/contactSet"
+                },
+                "isolation": {
+                    "$ref": "./utils.json#/$defs/isolation"
+                },
+                "operateTime": {
+                    "description": "Time from input energisation to contact make, in s.",
+                    "type": "number",
+                    "minimum": 0
+                },
+                "releaseTime": {
+                    "description": "Time from input de-energisation to contact break, in s.",
+                    "type": "number",
+                    "minimum": 0
+                }
+            },
+            "required": []
+        },
+        "input": {
+            "title": "relayInput",
+            "description": "What drives the contacts. A closed oneOf whose branches each pin `inputType` as a const, so a document can never be ambiguous between the two -- a solid-state relay's input is an opto-isolated control port, not a coil, and it must not be describable as one. Only `inputType` is required on either branch: the vendor category tells us the input KIND for 100% of the population while coil voltage is sourced for 83.6%, and dropping the input block entirely for the remaining 16.4% would throw away a fact we actually know.",
+            "oneOf": [
+                {
+                    "title": "coilInput",
+                    "description": "An electromagnetic coil.",
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                        "inputType": {
+                            "const": "coil"
+                        },
+                        "coilVoltage": {
+                            "description": "Rated coil voltage, in V. A dimensionWithTolerance so a coil rated over a range ('9 - 26 VDC Coil Voltage') is expressible without inventing a nominal.",
+                            "$ref": "https://psma.com/peas/utils.json#/$defs/dimensionWithTolerance"
+                        },
+                        "coilVoltageType": {
+                            "$ref": "./utils.json#/$defs/currentType"
+                        },
+                        "coilResistance": {
+                            "description": "Coil DC resistance, in Ohm.",
+                            "type": "number",
+                            "exclusiveMinimum": 0
+                        },
+                        "coilPower": {
+                            "description": "Coil power at rated voltage, in W.",
+                            "type": "number",
+                            "minimum": 0
+                        },
+                        "coilCurrent": {
+                            "description": "Coil current at rated voltage, in A.",
+                            "type": "number",
+                            "minimum": 0
+                        },
+                        "coilCount": {
+                            "description": "Number of coils, dimensionless. Two for a dual-coil latching relay (one set, one reset).",
+                            "type": "integer",
+                            "minimum": 1
+                        },
+                        "polarized": {
+                            "description": "True when the coil must be driven with a defined polarity (a permanent-magnet or polarised relay).",
+                            "type": "boolean"
+                        },
+                        "pickupVoltage": {
+                            "description": "Maximum coil voltage guaranteed to operate the relay, in V.",
+                            "type": "number",
+                            "minimum": 0
+                        },
+                        "dropoutVoltage": {
+                            "description": "Minimum coil voltage at which the relay is guaranteed to release, in V.",
+                            "type": "number",
+                            "minimum": 0
+                        },
+                        "mustReleaseVoltage": {
+                            "description": "Coil voltage below which release is guaranteed, in V.",
+                            "type": "number",
+                            "minimum": 0
+                        },
+                        "maximumContinuousVoltage": {
+                            "description": "Maximum coil voltage the relay may be held at continuously, in V.",
+                            "type": "number",
+                            "minimum": 0
+                        },
+                        "suppressionDiode": {
+                            "description": "True when a flyback / suppression element is built into the coil circuit.",
+                            "type": "boolean"
+                        }
+                    },
+                    "required": [
+                        "inputType"
+                    ]
+                },
+                {
+                    "title": "optoIsolatedInput",
+                    "description": "An opto-isolated control input -- a solid-state relay.",
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                        "inputType": {
+                            "const": "optoIsolated"
+                        },
+                        "controlVoltage": {
+                            "description": "Control-input voltage range, in V.",
+                            "$ref": "https://psma.com/peas/utils.json#/$defs/dimensionWithTolerance"
+                        },
+                        "controlVoltageType": {
+                            "$ref": "./utils.json#/$defs/currentType"
+                        },
+                        "controlCurrent": {
+                            "description": "Control-input current at rated control voltage, in A.",
+                            "type": "number",
+                            "minimum": 0
+                        },
+                        "turnOnVoltage": {
+                            "description": "Control voltage at which the output is guaranteed on, in V.",
+                            "type": "number",
+                            "minimum": 0
+                        },
+                        "turnOffVoltage": {
+                            "description": "Control voltage below which the output is guaranteed off, in V.",
+                            "type": "number",
+                            "minimum": 0
+                        },
+                        "zeroCrossSwitching": {
+                            "description": "True when the output switches only at the AC line zero crossing.",
+                            "type": "boolean"
+                        }
+                    },
+                    "required": [
+                        "inputType"
+                    ]
+                }
+            ]
+        },
+        "thermal": {
+            "title": "relayThermal",
+            "allOf": [
+                {
+                    "$ref": "./utils.json#/$defs/thermalBase"
+                }
+            ],
+            "unevaluatedProperties": false
+        },
+        "mechanical": {
+            "title": "relayMechanical",
+            "description": "Package and mounting. Extends the shared EMAS mechanical base (itself an extension of the PEAS datasheetInfoMechanical mixin) and is sealed once here, at the top.",
+            "allOf": [
+                {
+                    "$ref": "./utils.json#/$defs/mechanicalBase"
+                },
+                {
+                    "type": "object",
+                    "properties": {
+                        "manualTestButton": {
+                            "description": "True when the relay carries a manual actuator for test / override.",
+                            "type": "boolean"
+                        },
+                        "statusIndicator": {
+                            "description": "True when the relay carries a state indicator (LED or mechanical flag).",
+                            "type": "boolean"
+                        }
+                    }
+                }
+            ],
+            "unevaluatedProperties": false
+        }
+    }
+}

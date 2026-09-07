@@ -1,0 +1,489 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://psma.com/emas/switch.json",
+    "$comment": "SPDX-License-Identifier: MIT",
+    "title": "switch",
+    "description": "Switch component data: a contact set operated by a mechanical actuator rather than by a driven electrical input. The presence of the 'switch' field at the top level of an EMAS (or PEAS) document discriminates the device type -- there is no deviceType property. Circuit breakers are a technology of this member, not a member of their own: a breaker is a switch whose contacts additionally open on an overcurrent trip, so it reuses the whole contact/actuator model and adds one `trip` block, which a conditional confines to `technology: circuitBreaker`.",
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+        "manufacturerInfo": {
+            "title": "switchManufacturerInfo",
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "name": {
+                    "$ref": "https://psma.com/peas/utils.json#/$defs/manufacturerInfo/properties/name"
+                },
+                "reference": {
+                    "$ref": "https://psma.com/peas/utils.json#/$defs/manufacturerInfo/properties/reference"
+                },
+                "status": {
+                    "$ref": "https://psma.com/peas/utils.json#/$defs/manufacturerInfo/properties/status"
+                },
+                "description": {
+                    "$ref": "https://psma.com/peas/utils.json#/$defs/manufacturerInfo/properties/description"
+                },
+                "orderCode": {
+                    "$ref": "https://psma.com/peas/utils.json#/$defs/manufacturerInfo/properties/orderCode"
+                },
+                "datasheetUrl": {
+                    "$ref": "https://psma.com/peas/utils.json#/$defs/manufacturerInfo/properties/datasheetUrl"
+                },
+                "spiceModel": {
+                    "$ref": "https://psma.com/peas/utils.json#/$defs/manufacturerInfo/properties/spiceModel"
+                },
+                "family": {
+                    "$ref": "https://psma.com/peas/utils.json#/$defs/manufacturerInfo/properties/family"
+                },
+                "datasheetInfo": {
+                    "$ref": "#/$defs/datasheetInfo"
+                }
+            },
+            "required": [
+                "name",
+                "datasheetInfo"
+            ]
+        },
+        "distributorsInfo": {
+            "description": "Where to buy this component",
+            "type": "array",
+            "items": {
+                "$ref": "https://psma.com/peas/utils.json#/$defs/distributorInfo"
+            }
+        }
+    },
+    "anyOf": [
+        {
+            "description": "A sourced part: carries its manufacturer + datasheet.",
+            "required": [
+                "manufacturerInfo"
+            ]
+        },
+        {
+            "description": "A pre-sourcing seed: an empty switch object whose requirements live in the enclosing document's inputs.designRequirements.",
+            "maxProperties": 0
+        }
+    ],
+    "allOf": [
+        {
+            "$comment": "Circuit-breaker fold-in. `trip` describes an overcurrent release mechanism, which only a circuit breaker has; every other technology is forbidden from carrying one. Written as if/else on the pinned technology const so the constraint cannot be dodged by omitting the discriminator: with technology absent the `if` fails and the `else` applies, i.e. no trip block.",
+            "if": {
+                "type": "object",
+                "properties": {
+                    "manufacturerInfo": {
+                        "type": "object",
+                        "properties": {
+                            "datasheetInfo": {
+                                "type": "object",
+                                "properties": {
+                                    "part": {
+                                        "type": "object",
+                                        "properties": {
+                                            "technology": {
+                                                "const": "circuitBreaker"
+                                            }
+                                        },
+                                        "required": [
+                                            "technology"
+                                        ]
+                                    }
+                                },
+                                "required": [
+                                    "part"
+                                ]
+                            }
+                        },
+                        "required": [
+                            "datasheetInfo"
+                        ]
+                    }
+                },
+                "required": [
+                    "manufacturerInfo"
+                ]
+            },
+            "else": {
+                "properties": {
+                    "manufacturerInfo": {
+                        "properties": {
+                            "datasheetInfo": {
+                                "properties": {
+                                    "electrical": {
+                                        "not": {
+                                            "required": [
+                                                "trip"
+                                            ]
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    ],
+    "$defs": {
+        "technology": {
+            "title": "switchTechnology",
+            "description": "The switch kind -- the actuator/package family the vendor sells it as, which is the axis the whole catalogue is organised on. Disjoint from relayTechnology by construction: that disjointness is what stops a switch validating as a relay. 'circuitBreaker' is here rather than in a member of its own because a breaker is electrically a switch with a trip release (see the allOf conditional above), and 188 parts is not a basis for a discriminator.",
+            "type": "string",
+            "enum": [
+                "pushButton",
+                "tactile",
+                "toggle",
+                "snapAction",
+                "slide",
+                "rocker",
+                "dipSip",
+                "keylock",
+                "rotary",
+                "circuitBreaker"
+            ]
+        },
+        "subType": {
+            "title": "switchSubType",
+            "description": "Application family, orthogonal to `technology`. An emergency-stop and an anti-vandal switch are both push buttons.",
+            "type": "string",
+            "enum": [
+                "generalPurpose",
+                "antiVandal",
+                "emergencyStop",
+                "limitSwitch",
+                "microSwitch",
+                "powerRocker",
+                "configuration",
+                "navigation",
+                "other"
+            ]
+        },
+        "actuatorType": {
+            "title": "actuatorType",
+            "description": "The mechanism that moves the contacts -- what a hand or a machine pushes. Kept strictly separate from `actuatorProfile`, which is the shape of that mechanism: TE's own descriptions mix the two ('Flush Actuator' and 'Plunger Switch' sit in the same comma-delimited field) and collapsing them loses one or the other.",
+            "type": "string",
+            "enum": [
+                "plunger",
+                "roller",
+                "rollerLever",
+                "lever",
+                "leafSpring",
+                "toggle",
+                "rocker",
+                "pushButton",
+                "slide",
+                "knob",
+                "key",
+                "screwdriverSlot",
+                "paddle",
+                "wobbleStick",
+                "pullCord",
+                "none"
+            ]
+        },
+        "actuatorProfile": {
+            "title": "actuatorProfile",
+            "description": "Shape / height of the actuator relative to the bezel or body.",
+            "type": "string",
+            "enum": [
+                "flush",
+                "raised",
+                "extended",
+                "recessed",
+                "mushroom",
+                "round",
+                "rectangular",
+                "square"
+            ]
+        },
+        "position": {
+            "title": "switchPosition",
+            "description": "One detent position of the actuator, in physical order. 'momentaryOn' is the parenthesised position of the '(On) Off On' notation -- closed only while held. 'none' is a real position in which no circuit is made and which is not the rest position ('On None On').",
+            "type": "string",
+            "enum": [
+                "on",
+                "off",
+                "momentaryOn",
+                "momentaryOff",
+                "none"
+            ]
+        },
+        "datasheetInfo": {
+            "title": "switchDatasheetInfo",
+            "description": "All information extracted from the switch datasheet. Only `part` is required, and that is measured rather than chosen: across the 2,726 real TE switch records this schema was designed against, pole/throw is present on 72.7%, actuator type on 37.0%, rated voltage on 35.6% and rated current on 19.4%. Requiring a rating would reject four parts in five that are real, orderable and correctly imported. The sourcing gap is stated in docs/schema.md, not hidden by a loose schema pretending it is not there.",
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "part": {
+                    "$ref": "#/$defs/part"
+                },
+                "electrical": {
+                    "$ref": "#/$defs/electrical"
+                },
+                "thermal": {
+                    "$ref": "#/$defs/thermal"
+                },
+                "mechanical": {
+                    "$ref": "#/$defs/mechanical"
+                },
+                "provenance": {
+                    "description": "Data-provenance trail.",
+                    "$ref": "https://psma.com/peas/utils.json#/$defs/provenance"
+                }
+            },
+            "required": [
+                "part"
+            ]
+        },
+        "part": {
+            "title": "switchPart",
+            "description": "Basic switch part identification. Extends the PEAS datasheetInfoPartBase mixin, sealed once at the top with unevaluatedProperties:false.",
+            "allOf": [
+                {
+                    "$ref": "https://psma.com/peas/utils.json#/$defs/datasheetInfoPartBase"
+                },
+                {
+                    "type": "object",
+                    "properties": {
+                        "technology": {
+                            "$ref": "#/$defs/technology"
+                        },
+                        "subType": {
+                            "$ref": "#/$defs/subType"
+                        }
+                    },
+                    "required": [
+                        "technology"
+                    ]
+                }
+            ],
+            "unevaluatedProperties": false
+        },
+        "electrical": {
+            "title": "switchElectrical",
+            "description": "The switched circuit, plus (circuit breakers only) the overcurrent trip release.",
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "contacts": {
+                    "$ref": "./utils.json#/$defs/contactSet"
+                },
+                "isolation": {
+                    "$ref": "./utils.json#/$defs/isolation"
+                },
+                "trip": {
+                    "$ref": "#/$defs/trip"
+                }
+            },
+            "required": []
+        },
+        "trip": {
+            "title": "trip",
+            "description": "Overcurrent trip release of a circuit breaker. Permitted only when part.technology is 'circuitBreaker'.",
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "mechanism": {
+                    "description": "How the overcurrent is sensed. 'thermal' is a bimetal (slow, ambient-sensitive), 'magnetic' a solenoid (fast), 'thermalMagnetic' both.",
+                    "type": "string",
+                    "enum": [
+                        "thermal",
+                        "magnetic",
+                        "thermalMagnetic",
+                        "hydraulicMagnetic",
+                        "electronic"
+                    ]
+                },
+                "sensingConfiguration": {
+                    "description": "How the sensing element sits in the circuit. 'series' carries the load current; 'relay' and 'shunt' are separately driven releases; 'switchOnly' is a pole with no sensor, present on multi-pole breakers where only some poles are protected.",
+                    "type": "string",
+                    "enum": [
+                        "series",
+                        "relay",
+                        "shunt",
+                        "switchOnly"
+                    ]
+                },
+                "ratedCurrent": {
+                    "description": "Trip (handle) current rating, in A.",
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                },
+                "tripFree": {
+                    "description": "True when the mechanism trips even with the actuator held closed.",
+                    "type": "boolean"
+                },
+                "resettable": {
+                    "description": "True when the breaker can be reset by its own actuator after a trip.",
+                    "type": "boolean"
+                },
+                "interruptingCapacity": {
+                    "description": "Maximum prospective fault current the breaker can safely interrupt, in A.",
+                    "type": "number",
+                    "minimum": 0
+                },
+                "tripCurve": {
+                    "description": "Time-current trip curve as paired arrays. Index-aligned: `time[i]` is the trip time at `currentMultiple[i]` times the rated current. This is the single most useful thing on a breaker datasheet and the reason a breaker is not simply a switch.",
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                        "currentMultiple": {
+                            "description": "Overload as a multiple of ratedCurrent (2 = 200% of rating), dimensionless.",
+                            "type": "array",
+                            "items": {
+                                "type": "number",
+                                "exclusiveMinimum": 0
+                            },
+                            "minItems": 2
+                        },
+                        "time": {
+                            "description": "Trip time at each overload multiple, in s.",
+                            "type": "array",
+                            "items": {
+                                "type": "number",
+                                "minimum": 0
+                            },
+                            "minItems": 2
+                        },
+                        "bound": {
+                            "description": "Which edge of the published trip band this curve is: the fast edge, the slow edge, or a nominal mid-band curve.",
+                            "type": "string",
+                            "enum": [
+                                "minimum",
+                                "nominal",
+                                "maximum"
+                            ]
+                        }
+                    },
+                    "required": [
+                        "currentMultiple",
+                        "time"
+                    ]
+                },
+                "ambientCompensated": {
+                    "description": "True when the trip point is compensated against ambient temperature.",
+                    "type": "boolean"
+                }
+            },
+            "required": []
+        },
+        "thermal": {
+            "title": "switchThermal",
+            "allOf": [
+                {
+                    "$ref": "./utils.json#/$defs/thermalBase"
+                }
+            ],
+            "unevaluatedProperties": false
+        },
+        "mechanical": {
+            "title": "switchMechanical",
+            "description": "Package, mounting and the actuator. Extends the shared EMAS mechanical base (itself an extension of the PEAS datasheetInfoMechanical mixin) with the actuator block, and is sealed once here, at the top, with unevaluatedProperties:false -- never with additionalProperties:false on this branch, which would reject the base's own fields.",
+            "allOf": [
+                {
+                    "$ref": "./utils.json#/$defs/mechanicalBase"
+                },
+                {
+                    "type": "object",
+                    "properties": {
+                        "actuatorType": {
+                            "$ref": "#/$defs/actuatorType"
+                        },
+                        "actuatorProfile": {
+                            "$ref": "#/$defs/actuatorProfile"
+                        },
+                        "actuatorColor": {
+                            "description": "Actuator colour as printed. Free text: vendor colour vocabularies are open and a closed enum would quarantine real parts over 'Red/Black'.",
+                            "type": "string"
+                        },
+                        "actuatorMaterial": {
+                            "description": "Actuator or housing material as printed (e.g. 'Polyphenylene Sulfide (PPS)', 'Stainless Steel').",
+                            "type": "string"
+                        },
+                        "positions": {
+                            "description": "Number of actuator positions, dimensionless.",
+                            "type": "integer",
+                            "minimum": 2
+                        },
+                        "positionSequence": {
+                            "description": "The positions in physical order, e.g. ['on','off','momentaryOn'] for 'On Off (On)'. When present its length must equal `positions`, but the schema does not enforce that: sources routinely publish one and not the other.",
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/$defs/position"
+                            },
+                            "minItems": 2
+                        },
+                        "detented": {
+                            "description": "True when positions are held by a detent (maintained action); false for a momentary switch that springs back.",
+                            "type": "boolean"
+                        },
+                        "tactileFeedback": {
+                            "description": "True when actuation produces a deliberate tactile snap.",
+                            "type": "boolean"
+                        },
+                        "actuationForce": {
+                            "description": "Force required to operate, in N.",
+                            "$ref": "https://psma.com/peas/utils.json#/$defs/dimensionWithTolerance"
+                        },
+                        "actuationTravel": {
+                            "description": "Actuator travel to the operating point, in m.",
+                            "$ref": "https://psma.com/peas/utils.json#/$defs/dimensionWithTolerance"
+                        },
+                        "actuationTorque": {
+                            "description": "Torque required to operate a rotary actuator, in N*m.",
+                            "$ref": "https://psma.com/peas/utils.json#/$defs/dimensionWithTolerance"
+                        },
+                        "angleBetweenPositions": {
+                            "description": "Angular step between adjacent positions of a rotary switch, in radians.",
+                            "type": "number",
+                            "exclusiveMinimum": 0
+                        },
+                        "illuminated": {
+                            "description": "True when the actuator carries an integral lamp or LED.",
+                            "type": "boolean"
+                        },
+                        "illuminationColor": {
+                            "description": "Colour of the integral illumination, as printed.",
+                            "type": "string"
+                        },
+                        "panelCutout": {
+                            "description": "Panel cut-out the switch mounts into.",
+                            "type": "object",
+                            "additionalProperties": false,
+                            "properties": {
+                                "shape": {
+                                    "type": "string",
+                                    "enum": [
+                                        "round",
+                                        "rectangular",
+                                        "square",
+                                        "dShaped"
+                                    ]
+                                },
+                                "diameter": {
+                                    "description": "Cut-out diameter, in m (round cut-outs).",
+                                    "$ref": "https://psma.com/peas/utils.json#/$defs/dimensionWithTolerance"
+                                },
+                                "width": {
+                                    "description": "Cut-out width, in m.",
+                                    "$ref": "https://psma.com/peas/utils.json#/$defs/dimensionWithTolerance"
+                                },
+                                "height": {
+                                    "description": "Cut-out height, in m.",
+                                    "$ref": "https://psma.com/peas/utils.json#/$defs/dimensionWithTolerance"
+                                }
+                            },
+                            "required": []
+                        },
+                        "ingressProtection": {
+                            "description": "IEC 60529 IP code as printed, e.g. 'IP67'.",
+                            "type": "string",
+                            "pattern": "^IP[0-6X][0-9KX]$"
+                        }
+                    }
+                }
+            ],
+            "unevaluatedProperties": false
+        }
+    }
+}

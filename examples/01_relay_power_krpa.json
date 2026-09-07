@@ -1,0 +1,220 @@
+{
+  "inputs": {
+    "operatingPoints": [
+      {
+        "name": "output disconnect closed, 6 A resistive load on 230 Vac",
+        "conditions": {
+          "ambientTemperature": 40
+        },
+        "excitationsPerPort": [
+          {
+            "port": "coil",
+            "excitation": {
+              "frequency": 0,
+              "voltage": {
+                "processed": {
+                  "label": "custom",
+                  "offset": 48,
+                  "peak": 48
+                }
+              },
+              "current": {
+                "processed": {
+                  "label": "custom",
+                  "offset": 0.0364,
+                  "peak": 0.0364
+                }
+              }
+            }
+          },
+          {
+            "port": "pole1",
+            "excitation": {
+              "frequency": 50,
+              "voltage": {
+                "processed": {
+                  "label": "sinusoidal",
+                  "peak": 325,
+                  "offset": 0
+                }
+              },
+              "current": {
+                "processed": {
+                  "label": "sinusoidal",
+                  "peak": 8.49,
+                  "offset": 0
+                }
+              }
+            }
+          }
+        ]
+      }
+    ],
+    "designRequirements": {
+      "name": "230 Vac output disconnect for a 1.4 kW rectifier",
+      "deviceType": "relay",
+      "driveVoltage": {
+        "nominal": 48
+      },
+      "driveVoltageType": "dc",
+      "contactForm": {
+        "poles": 2,
+        "throw": "changeover"
+      },
+      "minimumSwitchedCurrent": 8,
+      "minimumSwitchedVoltage": 250,
+      "switchedVoltageType": "ac",
+      "loadType": "resistive",
+      "minimumElectricalLife": 100000,
+      "actuationMode": "monostable",
+      "role": "outputDisconnect",
+      "allowedTechnologies": [
+        "electromechanical"
+      ],
+      "allowedMountingTypes": [
+        "socket",
+        "panel"
+      ]
+    }
+  },
+  "relay": {
+    "manufacturerInfo": {
+      "name": "TE Connectivity",
+      "reference": "4-1393104-6",
+      "status": "production",
+      "family": "Potter & Brumfield",
+      "description": "General Purpose Power Relay, DC, Monostable, 2 Form C DPDT-CO, 10 A Contact Rating, 48 VDC Coil Voltage, Potter & Brumfield KRPA",
+      "datasheetInfo": {
+        "part": {
+          "partNumber": "4-1393104-6",
+          "series": "Potter & Brumfield",
+          "description": "General Purpose Power Relay, DC, Monostable, 2 Form C DPDT-CO, 10 A Contact Rating, 48 VDC Coil Voltage, Potter & Brumfield KRPA",
+          "technology": "electromechanical",
+          "subType": "generalPurposePower",
+          "actuationMode": "monostable"
+        },
+        "electrical": {
+          "input": {
+            "inputType": "coil",
+            "coilVoltage": {
+              "nominal": 48
+            },
+            "coilVoltageType": "dc",
+            "coilResistance": 1320,
+            "coilPower": 1.7,
+            "coilCount": 1,
+            "polarized": false,
+            "pickupVoltage": 36,
+            "dropoutVoltage": 4.8
+          },
+          "contacts": {
+            "form": {
+              "poles": 2,
+              "throw": "changeover",
+              "form": "C"
+            },
+            "ratedCurrent": 10,
+            "ratedVoltage": 277,
+            "ratedVoltageType": "ac",
+            "ratings": [
+              {
+                "current": 10,
+                "voltage": 277,
+                "voltageType": "ac",
+                "loadType": "resistive",
+                "operations": 100000
+              },
+              {
+                "current": 10,
+                "voltage": 28,
+                "voltageType": "dc",
+                "loadType": "resistive",
+                "operations": 100000
+              }
+            ],
+            "contactResistance": 0.05,
+            "material": "silverCadmiumOxide",
+            "electricalLife": 100000,
+            "mechanicalLife": 10000000
+          },
+          "isolation": {
+            "dielectricStrengthInputToContact": 1500,
+            "dielectricStrengthAcrossOpenContact": 1000,
+            "insulationResistance": 1000000000
+          },
+          "operateTime": 0.02,
+          "releaseTime": 0.01
+        },
+        "thermal": {
+          "operatingTemperature": {
+            "minimum": -45,
+            "maximum": 70
+          }
+        },
+        "mechanical": {
+          "case": "KRPA octal",
+          "mountingType": [
+            "socket",
+            "panel"
+          ],
+          "sealing": "unsealed",
+          "terminalCount": 11,
+          "assemblyType": "pin",
+          "shapeType": "rectangular",
+          "length": {
+            "nominal": 0.0413
+          },
+          "width": {
+            "nominal": 0.0349
+          },
+          "height": {
+            "nominal": 0.0559
+          },
+          "weight": 0.062
+        },
+        "provenance": [
+          {
+            "source": "manufacturerDatasheet",
+            "verification": "seriesConfirmed",
+            "verificationDate": "2026-09-07",
+            "sourceName": "TE Connectivity product page",
+            "sourceUrl": "https://www.te.com/usa-en/product-4-1393104-6.html",
+            "retrievedDate": "2026-09-07"
+          }
+        ]
+      }
+    },
+    "distributorsInfo": [
+      {
+        "name": "Digi-Key",
+        "reference": "PB1197-ND",
+        "cost": {
+          "value": 24.31,
+          "currency": "USD"
+        },
+        "stock": 412,
+        "packaging": "Bulk",
+        "vpe": 1,
+        "moq": 1
+      }
+    ]
+  },
+  "outputs": [
+    {
+      "contactLoss": {
+        "origin": "simulation",
+        "methodUsed": "I^2 R with datasheet initial contact resistance",
+        "totalDissipation": 1.8,
+        "rmsCurrent": 6,
+        "contactResistance": 0.05,
+        "voltageDrop": 0.3
+      },
+      "inputLoss": {
+        "origin": "simulation",
+        "methodUsed": "V^2 / Rcoil at nominal coil voltage",
+        "holdingPower": 1.745,
+        "holdingCurrent": 0.0364
+      }
+    }
+  ]
+}

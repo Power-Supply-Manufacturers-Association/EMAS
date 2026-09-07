@@ -1,0 +1,360 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://psma.com/emas/utils.json",
+    "$comment": "SPDX-License-Identifier: MIT",
+    "title": "EMAS utils",
+    "description": "Shared sub-schemas reused by both EMAS members (relay, switch). A relay and a switch are the same device on the load side -- a set of mechanically actuated contacts -- and differ only in what moves them (a driven coil or opto input versus a human or mechanical actuator). Everything on the load side therefore lives here and is $ref-ed by both; the `part` block stays per-member because the technology enums are disjoint and are what discriminates the two.",
+    "$defs": {
+        "currentType": {
+            "title": "currentType",
+            "description": "Whether a rating is stated for direct current, alternating current, or holds for both.",
+            "type": "string",
+            "enum": [
+                "dc",
+                "ac",
+                "acDc"
+            ]
+        },
+        "contactForm": {
+            "title": "contactForm",
+            "description": "The contact arrangement: how many independent poles the device switches and what each pole does. `poles` is the only required field because it is the only one every source states -- a thermal circuit breaker's datasheet prints '2 Pole' and nothing about throw. `form` is the NARM/IEC contact-form letter as printed (A = make/SPST-NO, B = break/SPST-NC, C = break-before-make changeover/SPDT, D = make-before-break, E = break-make-before-break, U/V/W/X/Y/Z = the double-make / double-break variants, P and R = the specialised polarised forms); it is redundant with `throw` for the common letters and carries real extra information for the rest, so both are kept.",
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "poles": {
+                    "description": "Number of independent, mutually isolated switched circuits (the P in SPDT/DPDT).",
+                    "type": "integer",
+                    "minimum": 1
+                },
+                "throw": {
+                    "description": "What one pole does when actuated. 'normallyOpen' = SPST-NO (form A), 'normallyClosed' = SPST-NC (form B), 'changeover' = SPDT / double-throw (form C), where 'normally' means the de-energised / unactuated state.",
+                    "type": "string",
+                    "enum": [
+                        "normallyOpen",
+                        "normallyClosed",
+                        "changeover"
+                    ]
+                },
+                "form": {
+                    "description": "NARM/IEC contact-form letter for one pole, exactly as printed on the datasheet.",
+                    "type": "string",
+                    "enum": [
+                        "A",
+                        "B",
+                        "C",
+                        "D",
+                        "E",
+                        "P",
+                        "R",
+                        "U",
+                        "V",
+                        "W",
+                        "X",
+                        "Y",
+                        "Z"
+                    ]
+                },
+                "doubleMake": {
+                    "description": "True when each pole makes at two points in series (the '-DM' suffix, e.g. '1 Form X SPST-NO-DM'). Doubles the arc gap on make.",
+                    "type": "boolean"
+                },
+                "doubleBreak": {
+                    "description": "True when each pole breaks at two points in series (the '-DB' suffix). Doubles the arc gap on break.",
+                    "type": "boolean"
+                }
+            },
+            "required": [
+                "poles"
+            ]
+        },
+        "contactRating": {
+            "title": "contactRating",
+            "description": "One line of a graded contact-rating table. Real electromechanical parts publish several: '10 A at 250 VAC resistive, 5 A at 30 VDC'. Each entry is a complete, self-contained rating; the headline `ratedCurrent`/`ratedVoltage` on the contact set is the one a selection tool should use when it has no load information.",
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "current": {
+                    "description": "Switched current for this rating line, in A.",
+                    "type": "number",
+                    "minimum": 0
+                },
+                "voltage": {
+                    "description": "Switched voltage for this rating line, in V.",
+                    "type": "number",
+                    "minimum": 0
+                },
+                "voltageType": {
+                    "$ref": "#/$defs/currentType"
+                },
+                "loadType": {
+                    "description": "Load character the rating is stated for. Inductive and motor loads derate a contact hard, so a rating is only comparable within one load type.",
+                    "type": "string",
+                    "enum": [
+                        "resistive",
+                        "inductive",
+                        "motor",
+                        "lamp",
+                        "capacitive",
+                        "pilotDuty",
+                        "dryCircuit"
+                    ]
+                },
+                "operations": {
+                    "description": "Rated number of switching operations at this load, dimensionless.",
+                    "type": "integer",
+                    "minimum": 0
+                },
+                "standard": {
+                    "description": "Rating standard this line is stated under (e.g. 'UL508', 'IEC 60947-4-1 AC-3', 'TV-5').",
+                    "type": "string"
+                }
+            },
+            "required": []
+        },
+        "contactSet": {
+            "title": "contactSet",
+            "description": "The switched (load-side) circuit, shared verbatim by relay and switch. NOTHING is required, and that is measured rather than lax: 742 of the 7,607 real TE parts this schema was designed against publish a contact current or voltage rating while stating no pole count their own description makes parseable (613 switches, 129 relays). Requiring `form` would have made a published rating -- the field a selection tool actually needs -- inexpressible for one part in ten. `form` is still the field to populate first; docs/schema.md carries the measured coverage of every field here.",
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "form": {
+                    "$ref": "#/$defs/contactForm"
+                },
+                "ratedCurrent": {
+                    "description": "Headline switched-current rating, in A.",
+                    "type": "number",
+                    "minimum": 0
+                },
+                "ratedVoltage": {
+                    "description": "Headline switched-voltage rating, in V.",
+                    "type": "number",
+                    "minimum": 0
+                },
+                "ratedVoltageType": {
+                    "$ref": "#/$defs/currentType"
+                },
+                "minimumVoltage": {
+                    "description": "Lower voltage bound of the rated switching range, in V. Present where the source states a range ('12 - 900 VDC Contact Voltage'); `ratedVoltage` then carries the upper bound.",
+                    "type": "number",
+                    "minimum": 0
+                },
+                "carryCurrent": {
+                    "description": "Continuous current the closed contacts may carry without switching it, in A. Usually higher than ratedCurrent.",
+                    "type": "number",
+                    "minimum": 0
+                },
+                "maximumSwitchingPower": {
+                    "description": "Maximum switched power, in W (use for DC ratings; AC volt-ampere ratings belong in `ratings[].current`/`voltage`).",
+                    "type": "number",
+                    "minimum": 0
+                },
+                "ratings": {
+                    "description": "Graded rating table; see contactRating.",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/$defs/contactRating"
+                    },
+                    "minItems": 1
+                },
+                "contactResistance": {
+                    "description": "Initial closed-contact resistance, in Ohm.",
+                    "type": "number",
+                    "minimum": 0
+                },
+                "material": {
+                    "description": "Bulk contact material.",
+                    "type": "string",
+                    "enum": [
+                        "silver",
+                        "silverAlloy",
+                        "silverNickel",
+                        "silverCadmiumOxide",
+                        "silverTinOxide",
+                        "silverCopper",
+                        "copperAlloy",
+                        "brass",
+                        "gold",
+                        "goldAlloy",
+                        "palladium",
+                        "tungsten",
+                        "rhodium",
+                        "other"
+                    ]
+                },
+                "plating": {
+                    "description": "Contact surface plating, which is what actually meets the load and is often stated instead of the bulk material.",
+                    "type": "string",
+                    "enum": [
+                        "silver",
+                        "gold",
+                        "goldFlash",
+                        "tin",
+                        "nickel",
+                        "palladium",
+                        "rhodium",
+                        "none",
+                        "other"
+                    ]
+                },
+                "bounceTime": {
+                    "description": "Contact bounce duration on transition, in s.",
+                    "type": "number",
+                    "minimum": 0
+                },
+                "electricalLife": {
+                    "description": "Rated switching operations under electrical load, dimensionless.",
+                    "type": "integer",
+                    "minimum": 0
+                },
+                "mechanicalLife": {
+                    "description": "Rated actuations with no electrical load, dimensionless.",
+                    "type": "integer",
+                    "minimum": 0
+                }
+            },
+            "required": []
+        },
+        "isolation": {
+            "title": "isolation",
+            "description": "Withstand and insulation properties between the isolated circuits of the device (contact-to-contact across an open pole, pole-to-pole, and input-to-contact for a relay).",
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "dielectricStrengthInputToContact": {
+                    "description": "Withstand voltage between the input (coil or control) circuit and the contact circuit, in V RMS.",
+                    "type": "number",
+                    "minimum": 0
+                },
+                "dielectricStrengthAcrossOpenContact": {
+                    "description": "Withstand voltage across one open contact gap, in V RMS.",
+                    "type": "number",
+                    "minimum": 0
+                },
+                "dielectricStrengthBetweenPoles": {
+                    "description": "Withstand voltage between adjacent poles, in V RMS.",
+                    "type": "number",
+                    "minimum": 0
+                },
+                "insulationResistance": {
+                    "description": "Insulation resistance, in Ohm.",
+                    "type": "number",
+                    "minimum": 0
+                },
+                "creepage": {
+                    "description": "Creepage distance, in m.",
+                    "type": "number",
+                    "minimum": 0
+                },
+                "clearance": {
+                    "description": "Clearance distance, in m.",
+                    "type": "number",
+                    "minimum": 0
+                },
+                "isolationClass": {
+                    "$ref": "https://psma.com/peas/utils.json#/$defs/isolationClass"
+                },
+                "overvoltageCategory": {
+                    "$ref": "https://psma.com/peas/utils.json#/$defs/overvoltageCategory"
+                },
+                "pollutionDegree": {
+                    "$ref": "https://psma.com/peas/utils.json#/$defs/pollutionDegree"
+                }
+            },
+            "required": []
+        },
+        "mountingType": {
+            "title": "mountingType",
+            "description": "How the device is held. An array-valued property elsewhere, because parts are genuinely dual-rated ('Panel & Socket Mount' is one TE part, not two).",
+            "type": "string",
+            "enum": [
+                "board",
+                "panel",
+                "chassis",
+                "socket",
+                "dinRail",
+                "busBar",
+                "flange",
+                "snapIn"
+            ]
+        },
+        "sealing": {
+            "title": "sealing",
+            "description": "Degree of enclosure sealing, weakest to strongest. 'processSealed' means the body withstands wave-solder and wash but is not sealed in service.",
+            "type": "string",
+            "enum": [
+                "unsealed",
+                "dustProtected",
+                "processSealed",
+                "splashProof",
+                "environmentallySealed",
+                "hermeticallySealed"
+            ]
+        },
+        "thermalBase": {
+            "title": "emasThermalBase",
+            "description": "Open thermal base -- extends the PEAS datasheetInfoThermal mixin with the storage range. Deliberately NOT sealed: each member seals its own `thermal` with top-level unevaluatedProperties:false, which a nested additionalProperties:false would make impossible.",
+            "allOf": [
+                {
+                    "$ref": "https://psma.com/peas/utils.json#/$defs/datasheetInfoThermal"
+                },
+                {
+                    "type": "object",
+                    "properties": {
+                        "storageTemperature": {
+                            "description": "Storage temperature range, in Celsius.",
+                            "$ref": "https://psma.com/peas/utils.json#/$defs/dimensionWithTolerance"
+                        }
+                    }
+                }
+            ]
+        },
+        "mechanicalBase": {
+            "title": "emasMechanicalBase",
+            "description": "Open mechanical base -- extends the PEAS datasheetInfoMechanical mixin with the packaging fields both members share. Deliberately NOT sealed, for the same reason as thermalBase: switch.json adds the actuator block on top of this and seals the composed object once, at the top, with unevaluatedProperties:false.",
+            "allOf": [
+                {
+                    "$ref": "https://psma.com/peas/utils.json#/$defs/datasheetInfoMechanical"
+                },
+                {
+                    "type": "object",
+                    "properties": {
+                        "case": {
+                            "description": "Package / case code as printed (e.g. 'PCB', 'ISO 280', 'TO-5').",
+                            "type": "string"
+                        },
+                        "mountingType": {
+                            "description": "How the device is held. Array-valued: a part rated for two mounting methods carries both.",
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/$defs/mountingType"
+                            },
+                            "minItems": 1,
+                            "uniqueItems": true
+                        },
+                        "sealing": {
+                            "$ref": "#/$defs/sealing"
+                        },
+                        "terminalPitch": {
+                            "description": "Centre-to-centre spacing of the terminals, in m.",
+                            "type": "number",
+                            "exclusiveMinimum": 0
+                        },
+                        "terminalCount": {
+                            "description": "Total number of terminals, dimensionless.",
+                            "type": "integer",
+                            "minimum": 2
+                        },
+                        "pinout": {
+                            "description": "Per-terminal function map (shared PEAS type).",
+                            "$ref": "https://psma.com/peas/utils.json#/$defs/pinout"
+                        },
+                        "landPattern": {
+                            "description": "Manufacturer-recommended PCB land pattern (shared PEAS type).",
+                            "$ref": "https://psma.com/peas/utils.json#/$defs/landPattern"
+                        }
+                    }
+                }
+            ]
+        }
+    }
+}

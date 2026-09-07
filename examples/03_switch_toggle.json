@@ -1,0 +1,187 @@
+{
+  "inputs": {
+    "operatingPoints": [
+      {
+        "name": "mains disconnect closed, 4 A on 250 Vac",
+        "conditions": {
+          "ambientTemperature": 25
+        },
+        "excitationsPerPort": [
+          {
+            "port": "pole1",
+            "excitation": {
+              "frequency": 50,
+              "voltage": {
+                "processed": {
+                  "label": "sinusoidal",
+                  "peak": 354,
+                  "offset": 0
+                }
+              },
+              "current": {
+                "processed": {
+                  "label": "sinusoidal",
+                  "peak": 5.66,
+                  "offset": 0
+                }
+              }
+            }
+          }
+        ]
+      }
+    ],
+    "designRequirements": {
+      "name": "Panel mains on/off for a 1 kW bench supply",
+      "deviceType": "switch",
+      "actuatorType": "toggle",
+      "contactForm": {
+        "poles": 2,
+        "throw": "normallyOpen"
+      },
+      "positions": 2,
+      "positionSequence": [
+        "on",
+        "off"
+      ],
+      "detented": true,
+      "minimumSwitchedCurrent": 4,
+      "minimumSwitchedVoltage": 250,
+      "switchedVoltageType": "ac",
+      "loadType": "resistive",
+      "minimumMechanicalLife": 50000,
+      "role": "mainsDisconnect",
+      "allowedTechnologies": [
+        "toggle",
+        "rocker"
+      ],
+      "allowedMountingTypes": [
+        "panel"
+      ]
+    }
+  },
+  "switch": {
+    "manufacturerInfo": {
+      "name": "TE Connectivity",
+      "reference": "A203SYZQ04",
+      "status": "production",
+      "family": "ALCOSWITCH",
+      "description": "6 A Toggle Switch, Double Pole - Single Throw Configuration (Pole-Throw), On Off, Panel Mount, Silver Contact Plating, 250 VAC",
+      "datasheetInfo": {
+        "part": {
+          "partNumber": "A203SYZQ04",
+          "series": "Alcoswitch",
+          "description": "6 A Toggle Switch, Double Pole - Single Throw Configuration (Pole-Throw), On Off, Panel Mount, Silver Contact Plating, 250 VAC",
+          "technology": "toggle",
+          "subType": "generalPurpose"
+        },
+        "electrical": {
+          "contacts": {
+            "form": {
+              "poles": 2,
+              "throw": "normallyOpen",
+              "form": "A"
+            },
+            "ratedCurrent": 6,
+            "ratedVoltage": 250,
+            "ratedVoltageType": "ac",
+            "ratings": [
+              {
+                "current": 6,
+                "voltage": 250,
+                "voltageType": "ac",
+                "loadType": "resistive"
+              },
+              {
+                "current": 10,
+                "voltage": 28,
+                "voltageType": "dc",
+                "loadType": "resistive"
+              }
+            ],
+            "contactResistance": 0.02,
+            "plating": "silver",
+            "bounceTime": 0.005,
+            "mechanicalLife": 60000
+          },
+          "isolation": {
+            "dielectricStrengthAcrossOpenContact": 1500,
+            "insulationResistance": 1000000000
+          }
+        },
+        "thermal": {
+          "operatingTemperature": {
+            "minimum": -30,
+            "maximum": 85
+          }
+        },
+        "mechanical": {
+          "case": "bushing 6.35 mm",
+          "mountingType": [
+            "panel"
+          ],
+          "sealing": "processSealed",
+          "assemblyType": "screw",
+          "shapeType": "rectangular",
+          "actuatorType": "toggle",
+          "actuatorProfile": "extended",
+          "actuatorMaterial": "Brass",
+          "positions": 2,
+          "positionSequence": [
+            "on",
+            "off"
+          ],
+          "detented": true,
+          "tactileFeedback": true,
+          "actuationForce": {
+            "nominal": 3.5
+          },
+          "illuminated": false,
+          "panelCutout": {
+            "shape": "round",
+            "diameter": {
+              "nominal": 0.00635
+            }
+          },
+          "terminalCount": 4,
+          "length": {
+            "nominal": 0.0206
+          },
+          "width": {
+            "nominal": 0.0127
+          },
+          "height": {
+            "nominal": 0.0313
+          }
+        },
+        "provenance": [
+          {
+            "source": "manufacturerDatasheet",
+            "verification": "seriesConfirmed",
+            "verificationDate": "2026-09-07",
+            "sourceName": "TE ALCOSWITCH A-series toggle datasheet",
+            "retrievedDate": "2026-09-07"
+          }
+        ]
+      }
+    }
+  },
+  "outputs": [
+    {
+      "contactLoss": {
+        "origin": "simulation",
+        "methodUsed": "I^2 R with datasheet initial contact resistance",
+        "totalDissipation": 0.32,
+        "rmsCurrent": 4,
+        "contactResistance": 0.02
+      },
+      "contactStress": {
+        "origin": "simulation",
+        "methodUsed": "operating point vs resistive rating line",
+        "switchedCurrent": 4,
+        "switchedVoltage": 250,
+        "currentMargin": 0.667,
+        "voltageMargin": 1
+      }
+    }
+  ]
+}
