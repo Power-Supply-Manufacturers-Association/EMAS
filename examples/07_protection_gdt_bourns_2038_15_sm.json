@@ -1,0 +1,166 @@
+{
+  "inputs": {
+    "operatingPoints": [
+      {
+        "name": "xDSL line, 60 V DC battery feed (illustrative design point)",
+        "conditions": {
+          "ambientTemperature": 25
+        },
+        "excitationsPerPort": [
+          {
+            "port": "line",
+            "excitation": {
+              "frequency": 0,
+              "voltage": {
+                "processed": {
+                  "label": "custom",
+                  "offset": 60,
+                  "peak": 60
+                }
+              },
+              "current": {
+                "processed": {
+                  "label": "custom",
+                  "offset": 0.05,
+                  "peak": 0.05
+                }
+              }
+            }
+          }
+        ]
+      }
+    ],
+    "designRequirements": {
+      "name": "Balanced telecom line primary surge protection, line-to-ground",
+      "deviceType": "protection",
+      "allowedFamilies": [
+        "gasDischargeTube"
+      ],
+      "circuitVoltage": 60,
+      "circuitVoltageType": "dc",
+      "surgeCurrent": {
+        "current": 5000,
+        "waveform": "8/20"
+      },
+      "role": "telecomPrimary"
+    }
+  },
+  "protection": {
+    "manufacturerInfo": {
+      "name": "Bourns",
+      "reference": "2038-15-SM",
+      "status": "production",
+      "family": "2038",
+      "description": "Miniature symmetrical 3-electrode surface-mount gas discharge tube, 150 V",
+      "datasheetUrl": "https://www.bourns.com/docs/product-datasheets/2038-xx-sm.pdf",
+      "datasheetInfo": {
+        "part": {
+          "partNumber": "2038-15-SM",
+          "series": "2038",
+          "family": "gasDischargeTube",
+          "formFactor": "surfaceMount",
+          "application": "telecom",
+          "description": "2038 Series Miniature Symmetrical 3-Electrode Surface Mount Gas Discharge Tube (Mini-TRIGARD)"
+        },
+        "electrical": {
+          "electrodeCount": 3,
+          "dcSparkoverVoltage": {
+            "nominal": 150,
+            "minimum": 112.5,
+            "maximum": 187.5
+          },
+          "dcSparkoverRampRate": 100,
+          "impulseSparkoverVoltages": [
+            {
+              "voltage": 350,
+              "rampRate": 100000000.0,
+              "bound": "typical"
+            },
+            {
+              "voltage": 500,
+              "rampRate": 1000000000.0,
+              "bound": "typical"
+            }
+          ],
+          "impulseDischargeCurrents": [
+            {
+              "current": 10000,
+              "waveform": "8/20",
+              "operations": 1
+            },
+            {
+              "current": 5000,
+              "waveform": "8/20",
+              "operations": 10
+            },
+            {
+              "current": 200,
+              "waveform": "10/1000",
+              "operations": 300
+            },
+            {
+              "current": 200,
+              "waveform": "10/700",
+              "operations": 500
+            },
+            {
+              "current": 10,
+              "waveform": "10/1000",
+              "operations": 1500
+            }
+          ],
+          "acDischargeCurrents": [
+            {
+              "current": 10,
+              "duration": 1,
+              "operations": 1
+            },
+            {
+              "current": 5,
+              "duration": 1,
+              "operations": 10
+            }
+          ],
+          "insulationResistance": 1000000000.0,
+          "insulationResistanceTestVoltage": 100,
+          "capacitance": 1e-12,
+          "capacitanceTestFrequency": 1000000.0,
+          "arcVoltage": 10,
+          "glowVoltage": 70,
+          "glowArcTransitionCurrent": 0.5,
+          "dcHoldoverVoltage": 80,
+          "impulseTransverseDelay": 5e-08
+        },
+        "thermal": {
+          "operatingTemperature": {
+            "minimum": -40,
+            "maximum": 90
+          }
+        },
+        "mechanical": {
+          "length": {
+            "nominal": 0.0075,
+            "minimum": 0.00724,
+            "maximum": 0.00776
+          },
+          "diameter": {
+            "nominal": 0.005,
+            "minimum": 0.0047,
+            "maximum": 0.0053
+          }
+        },
+        "provenance": [
+          {
+            "source": "manufacturerDatasheet",
+            "verification": "valuesReadFromSource",
+            "verificationDate": "2026-10-18",
+            "sourceName": "Bourns 2038 Series datasheet, REV. Q 10/26",
+            "sourceUrl": "https://www.bourns.com/docs/product-datasheets/2038-xx-sm.pdf",
+            "retrievedDate": "2026-10-18"
+          }
+        ]
+      }
+    }
+  },
+  "outputs": []
+}

@@ -1,0 +1,99 @@
+{
+  "inputs": {
+    "operatingPoints": [
+      {
+        "name": "230 V AC transformer primary, 0.5 A (illustrative design point)",
+        "conditions": {
+          "ambientTemperature": 45
+        },
+        "excitationsPerPort": [
+          {
+            "port": "line",
+            "excitation": {
+              "frequency": 50,
+              "voltage": {
+                "processed": {
+                  "label": "custom",
+                  "offset": 0,
+                  "peak": 325
+                }
+              },
+              "current": {
+                "processed": {
+                  "label": "custom",
+                  "offset": 0,
+                  "peak": 0.71
+                }
+              }
+            }
+          }
+        ]
+      }
+    ],
+    "designRequirements": {
+      "name": "Transformer winding overtemperature cut-off, 230 V AC primary",
+      "deviceType": "protection",
+      "allowedFamilies": [
+        "thermalCutoff"
+      ],
+      "continuousCurrent": 0.5,
+      "circuitVoltage": 264,
+      "circuitVoltageType": "ac",
+      "operatingTemperature": {
+        "maximum": 45
+      }
+    }
+  },
+  "protection": {
+    "manufacturerInfo": {
+      "name": "Multicomp Pro",
+      "reference": "MP001618",
+      "status": "production",
+      "family": "BTT",
+      "description": "Thermal Fuse, 73°C, 15A, 250V AC, Axial Leaded",
+      "datasheetUrl": "https://www.farnell.com/datasheets/2877838.pdf",
+      "datasheetInfo": {
+        "part": {
+          "partNumber": "MP001618",
+          "series": "BTT",
+          "family": "thermalCutoff",
+          "formFactor": "throughHoleAxial",
+          "description": "BTT thermal cutoff fuse, axial leaded, metal casing, epoxy sealing"
+        },
+        "electrical": {
+          "ratedFunctioningTemperature": 73,
+          "functioningTemperature": {
+            "nominal": 69,
+            "minimum": 67,
+            "maximum": 71
+          },
+          "holdingTemperature": 50,
+          "maximumTemperatureLimit": 150,
+          "ratedCurrent": 15,
+          "ratedVoltageAc": 250,
+          "sensingElement": "pellet",
+          "reset": "nonResettable"
+        },
+        "mechanical": {
+          "diameter": {
+            "nominal": 0.004
+          },
+          "length": {
+            "nominal": 0.01
+          }
+        },
+        "provenance": [
+          {
+            "source": "manufacturerDatasheet",
+            "verification": "valuesReadFromSource",
+            "verificationDate": "2026-10-18",
+            "sourceName": "Multicomp Pro BTT thermal fuse datasheet, V1.0 16/12/19",
+            "sourceUrl": "https://www.farnell.com/datasheets/2877838.pdf",
+            "retrievedDate": "2026-10-18"
+          }
+        ]
+      }
+    }
+  },
+  "outputs": []
+}

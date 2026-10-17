@@ -360,6 +360,17 @@
                         "time"
                     ]
                 },
+                "curveClass": {
+                    "description": "Instantaneous-trip curve letter as printed (IEC 60898-1 / IEC 60947-2): 'B' 3-5 x I_n, 'C' 5-10 x I_n, 'D' 10-20 x I_n, 'K' 8-14 x I_n (motors/transformers), 'Z' 2-3 x I_n (semiconductors). Thermal-only breakers have no letter: leave absent.",
+                    "type": "string",
+                    "enum": [
+                        "B",
+                        "C",
+                        "D",
+                        "K",
+                        "Z"
+                    ]
+                },
                 "ambientCompensated": {
                     "description": "True when the trip point is compensated against ambient temperature.",
                     "type": "boolean"

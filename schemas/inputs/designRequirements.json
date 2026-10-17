@@ -3,7 +3,7 @@
     "$id": "https://psma.com/emas/inputs/designRequirements.json",
     "$comment": "SPDX-License-Identifier: MIT",
     "title": "designRequirements",
-    "description": "The list of requirements that an EMAS component (relay or switch) must comply with. Built on top of the PEAS designRequirementsBase mixin, with a deviceType discriminator that drives the per-type oneOf -- the RAS/SAS pattern. Closed via top-level unevaluatedProperties: base fields validate, unknown keys are rejected.",
+    "description": "The list of requirements that an EMAS component (relay, switch or protection) must comply with. Built on top of the PEAS designRequirementsBase mixin, with a deviceType discriminator that drives the per-type oneOf -- the RAS/SAS pattern. Closed via top-level unevaluatedProperties: base fields validate, unknown keys are rejected.",
     "allOf": [
         {
             "$ref": "https://psma.com/peas/utils.json#/$defs/designRequirementsBase"
@@ -16,7 +16,8 @@
                     "type": "string",
                     "enum": [
                         "relay",
-                        "switch"
+                        "switch",
+                        "protection"
                     ]
                 },
                 "contactForm": {
@@ -214,6 +215,72 @@
                     },
                     "required": [
                         "actuatorType"
+                    ]
+                },
+                {
+                    "description": "Protection-specific requirements. `allowedFamilies` is required: a protection selection always starts from the mechanism (one-shot fuse, resettable PPTC, sparkover arrester, SPD module, fuse holder, thermal cut-off), and the families are not substitutes for one another. The shared contact-set fields above (contactForm, minimumSwitchedCurrent, ...) do not apply to protection parts and should be left absent.",
+                    "properties": {
+                        "deviceType": {
+                            "const": "protection"
+                        },
+                        "allowedFamilies": {
+                            "description": "Protection families acceptable for this design.",
+                            "type": "array",
+                            "items": {
+                                "$ref": "https://psma.com/emas/protection.json#/$defs/family"
+                            },
+                            "minItems": 1,
+                            "uniqueItems": true
+                        },
+                        "continuousCurrent": {
+                            "description": "Current the device must carry indefinitely without operating, in A (fuse: below I_n after derating; PPTC: below I_hold at the design ambient).",
+                            "type": "number",
+                            "exclusiveMinimum": 0
+                        },
+                        "circuitVoltage": {
+                            "description": "Maximum working voltage of the protected circuit, in V. A fuse must be rated at least this; a sparkover device must not fire at it.",
+                            "type": "number",
+                            "exclusiveMinimum": 0
+                        },
+                        "circuitVoltageType": {
+                            "$ref": "https://psma.com/emas/utils.json#/$defs/currentType"
+                        },
+                        "prospectiveFaultCurrent": {
+                            "description": "Largest prospective fault current at the device location, in A. The breaking capacity must reach it.",
+                            "type": "number",
+                            "exclusiveMinimum": 0
+                        },
+                        "maximumLetThroughI2t": {
+                            "description": "Largest let-through integral the protected parts tolerate, in A^2*s.",
+                            "type": "number",
+                            "exclusiveMinimum": 0
+                        },
+                        "surgeCurrent": {
+                            "description": "Surge the device must survive, as current + waveform.",
+                            "$ref": "https://psma.com/emas/protection.json#/$defs/pulseRating"
+                        },
+                        "maximumProtectionLevel": {
+                            "description": "Highest residual voltage the protected circuit tolerates during a surge, in V.",
+                            "type": "number",
+                            "exclusiveMinimum": 0
+                        },
+                        "role": {
+                            "description": "Protection role in the converter.",
+                            "type": "string",
+                            "enum": [
+                                "inputOvercurrent",
+                                "outputOvercurrent",
+                                "batteryProtection",
+                                "semiconductorProtection",
+                                "surgeLineToLine",
+                                "surgeLineToGround",
+                                "telecomPrimary",
+                                "dataLineProtection"
+                            ]
+                        }
+                    },
+                    "required": [
+                        "allowedFamilies"
                     ]
                 }
             ]

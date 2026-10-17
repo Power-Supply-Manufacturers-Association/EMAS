@@ -1,7 +1,7 @@
 # EMAS Schema Reference
 
 Complete field-by-field documentation for the Electromechanical Agnostic Structure
-(relays **and** switches, the latter including circuit breakers).
+(relays, switches — the latter including circuit breakers — and circuit-protection parts).
 
 Every value is SI: amperes, volts, ohms, watts, seconds, metres, newtons, radians,
 kilograms. Operation counts and current multiples are dimensionless. Temperatures are in
@@ -13,7 +13,7 @@ is `{"ratedCurrent": 10, "ratedVoltage": 250, "ratedVoltageType": "ac"}`, never 
 
 ## What EMAS models, and what it deliberately does not
 
-EMAS holds exactly **two** members, `relay` and `switch`. They are the same device on the
+EMAS holds **three** members: `relay`, `switch` and `protection`. Relay and switch are the same device on the
 load side — a set of mechanically actuated contacts — and differ only in what moves them:
 
 | | what moves the contacts | member |
@@ -34,6 +34,14 @@ curtains or pressure sensors, even though those arrived in the same vendor impor
 are unrelated transduction physics grouped by a catalogue menu heading, several carry no
 structured electrical data at all, and a sensor is an input to a control loop rather than
 a component of a power path. See ABT #1141 §5 for the full reasoning.
+
+**`protection` is the third member (2026-10-18).** It holds the parts that open or divert a circuit on an
+overcurrent, an overvoltage or an overtemperature rather than on command: fuses, resettable PPTC fuses, gas
+discharge tubes, spark gaps, surge protective devices, fuse holders and thermal cut-offs. It does not reuse
+the contact model (most of these parts have no contacts). It lives in EMAS rather than a new repo because it
+sits next to its closest relative, the circuit breaker, and reuses EMAS `currentType`, `thermalBase` and
+`mechanicalBase`. Breakers themselves stay a `switch` technology: one part kind, one home. See
+[protection.json](#protectionjson).
 
 ---
 
@@ -98,17 +106,18 @@ different problems, and only the first one is EMAS's.
 ## Top-Level: EMAS.json
 
 The root document wraps exactly one component with its design context. The field name
-(`relay` or `switch`) is the device-type discriminator — there is no `deviceType` property
+(`relay`, `switch` or `protection`) is the device-type discriminator — there is no `deviceType` property
 on the component itself.
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
 | `inputs` | [inputs](#inputs-inputsjson) | Yes | Design requirements and operating points |
-| `relay` | [relay](#relayjson) | Exactly one of the two | Relay component data |
-| `switch` | [switch](#switchjson) | Exactly one of the two | Switch (or circuit breaker) component data |
+| `relay` | [relay](#relayjson) | Exactly one of the three | Relay component data |
+| `switch` | [switch](#switchjson) | Exactly one of the three | Switch (or circuit breaker) component data |
+| `protection` | [protection](#protectionjson) | Exactly one of the three | Circuit-protection component data |
 | `outputs` | array of [outputs](#outputs-outputsjson) | Yes | Computed results; `outputs[i]` aligns positionally with `inputs.operatingPoints[i]` |
 
-A top-level `oneOf` enforces that exactly one of `relay` / `switch` is present. The root
+A top-level `oneOf` enforces that exactly one of `relay` / `switch` / `protection` is present. The root
 object is closed (`additionalProperties: false`).
 
 **Schema ID**: `https://psma.com/emas/EMAS.json`
@@ -320,6 +329,7 @@ discriminator — with `technology` absent the `if` fails and the `else` applies
 | `tripFree` | — | Trips even with the actuator held closed |
 | `resettable` | — | |
 | `interruptingCapacity` | A | Maximum prospective fault current safely interrupted |
+| `curveClass` | — | Instantaneous-trip curve letter as printed (IEC 60898-1 / IEC 60947-2): `B` 3–5 × I_n, `C` 5–10 × I_n, `D` 10–20 × I_n, `K` 8–14 × I_n, `Z` 2–3 × I_n. Thermal-only breakers have no letter: leave it absent. `tripCurve` cannot carry it |
 | `tripCurve` | — | `{currentMultiple[], time[], bound}` — index-aligned; `time[i]` is the trip time at `currentMultiple[i]` × rated current. `bound` is `minimum` / `nominal` / `maximum` (which edge of the published band) |
 | `ambientCompensated` | — | |
 
@@ -358,6 +368,156 @@ rule here would reject real parts for a fact neither field misstates.
 
 ---
 
+## protection.json
+
+**Schema ID**: `https://psma.com/emas/protection.json`
+
+A circuit-protection part: something that opens or diverts a circuit on an overcurrent, an overvoltage or an
+overtemperature, or a holder that carries a replaceable fuse link. Top-level fields are `manufacturerInfo` and
+`distributorsInfo`, the same shell as relay and switch. `{}` is the pre-sourcing seed.
+
+**Not in this member:** circuit breakers (`switch`, technology `circuitBreaker`); fuse switch-disconnectors such as
+Littelfuse POWR-SWITCH (a switch that carries a fuse link, so `switch`); varistors (RAS); TVS/ESD diodes and
+thyristor surge protectors (SAS); ceramic PTC thermistors (RAS thermistor); eFuses (CTAS).
+
+### protection.datasheetInfo — a closed oneOf over `part.family`
+
+`part` is always required. `part.family` is a pinned discriminator: each `oneOf` branch pins the family with a
+`const`, selects that family's `electrical` block and narrows `part.formFactor` to the forms the family is made
+in, so a blade GDT or a cartridge PPTC is rejected. **Once sourced, every family except `surgeProtectiveDevice`
+requires `electrical`**, and that block requires the family's headline rating:
+
+| `part.family` | `electrical` block | required in `electrical` | allowed `formFactor` |
+|---|---|---|---|
+| `fuse` | `fuseElectrical` | `ratedCurrent` | surfaceMount, throughHoleRadial, throughHoleAxial, cartridge, blade, boltOn, nhKnifeBlade, squareBody |
+| `resettableFuse` (PPTC) | `resettableFuseElectrical` | `holdCurrent` | surfaceMount, throughHoleRadial, throughHoleAxial, strap |
+| `gasDischargeTube` | `sparkoverElectrical` | `dcSparkoverVoltage` | surfaceMount, throughHoleRadial, throughHoleAxial, leadless |
+| `sparkGap` | `sparkoverElectrical` | `dcSparkoverVoltage` | surfaceMount, throughHoleRadial, throughHoleAxial, leadless |
+| `surgeProtectiveDevice` | `surgeProtectiveDeviceElectrical` | nothing (`electrical` itself optional) | dinRailModule, pluggableModule, pcbModule, panelMount, inlineModule, throughHoleRadial |
+| `fuseHolder` | `fuseHolderElectrical` | `fuseLink`, `ratedCurrent` | surfaceMount, throughHole, panelMount, inlineModule, dinRailModule, boltOn |
+| `thermalCutoff` | `thermalCutoffElectrical` | `ratedFunctioningTemperature` | throughHoleAxial, throughHoleRadial, surfaceMount, boltOn |
+
+SPDs require nothing because the vendor rows sampled (Eaton panel SPDs, Bourns Ethernet SPDs) state a surge
+current or a class but rarely U_c, and requiring it would reject real parts.
+
+`thermal` and `mechanical` are the EMAS `thermalBase` / `mechanicalBase`, sealed. `provenance` is PEAS
+`provenance`.
+
+### protection.part
+
+PEAS `datasheetInfoPartBase` (`partNumber` required, `series`, `case`, `description`) plus:
+
+| Field | Description |
+|---|---|
+| `family` | **Required.** `fuse`, `resettableFuse`, `gasDischargeTube`, `sparkGap`, `surgeProtectiveDevice`, `fuseHolder`, `thermalCutoff` |
+| `formFactor` | Union of every family's forms (narrowed per branch, table above). `throughHole` is a board part with pins through the board whose body is neither radial nor axial (PCB fuse holders, clips) |
+| `application` | `generalPurpose`, `semiconductorProtection`, `photovoltaic`, `automotive`, `telecom`, `battery`, `mediumVoltage`, `acPower`, `dcPower`, `dataLine`, `coaxial` |
+
+### Shared protection types
+
+| Type | Fields |
+|---|---|
+| `breakingCapacity` | `current` (A, required), `voltage` (V, required), `voltageType` (`dc`/`ac`/`acDc`), `standard` (as printed). One line of an interrupting-rating table; the voltage is required because "50 A @ 125 V" and "300 A @ 32 V" are different ratings |
+| `openingTime` | `currentMultiple` (required), `minimumTime` (s), `maximumTime` (s): at least one of the two times |
+| `pulseRating` | `current` (A, required), `waveform` (PEAS `surgeWaveform`, required), `operations`. A current line printed at the 10/700 generator ("200 A, 10/700 µs") is stored with `10/700` as printed (PEAS-RFC 0003 amendment, 2026-10-18) |
+
+### fuseElectrical
+
+| Field | Unit | Description |
+|---|---|---|
+| `ratedCurrent` | A | **Required.** I_n |
+| `ratedVoltageAc` / `ratedVoltageDc` | V | Maximum rated voltages; absent when there is no such rating |
+| `breakingCapacities[]` | — | `breakingCapacity` lines |
+| `speed` | — | IEC 60127 letters: `veryFastActing` (FF), `fastActing` (F), `mediumTimeLag` (M), `timeLag` (T), `veryTimeLag` (TT) |
+| `utilizationCategory` | — | IEC 60269: `gG`, `gL`, `gM`, `aM`, `gR`, `gS`, `aR`, `gPV`, `gBat` |
+| `ulClass` | — | UL 248: `CC`, `CD`, `CF`, `G`, `H`, `J`, `K1`, `K5`, `L`, `RK1`, `RK5`, `T` |
+| `meltingI2t` + `meltingI2tTime` | A²s, s | `meltingI2tTime` requires `meltingI2t` |
+| `clearingI2t` + `clearingI2tVoltage` | A²s, V | `clearingI2tVoltage` requires `clearingI2t` |
+| `coldResistance` + `coldResistanceTestCurrent` | Ω, A | the test current requires the resistance |
+| `voltageDrop` | V | At rated current |
+| `powerDissipation` | W | At rated current |
+| `openingTimes[]` | — | `openingTime` lines |
+| `indicating` | — | Blown-fuse indicator |
+
+### resettableFuseElectrical (PPTC)
+
+`holdCurrent` (A, **required**), `tripCurrent` (A), `maximumVoltage` (V) + `maximumVoltageType`,
+`maximumFaultCurrent` (A), `timeToTrip` `{current (A), time (s)}`, `trippedPowerDissipation` (W),
+`minimumResistance` / `maximumResistance` / `maximumResistanceAfterTrip` (Ω), `ratingTemperature` (°C, the
+ambient the ratings are stated at). Closed.
+
+### sparkoverElectrical (gasDischargeTube, sparkGap)
+
+`dcSparkoverVoltage` (dimensionWithTolerance, V, **required**) + `dcSparkoverRampRate` (V/s), `electrodeCount`,
+`impulseSparkoverVoltages[]` `{voltage (V), rampRate (V/s), bound typical|maximum}`, `impulseDischargeCurrents[]`
+(`pulseRating`), `acDischargeCurrents[]` `{current (A RMS), duration (s), frequency (Hz), operations}`,
+`insulationResistance` (Ω) + test voltage, `capacitance` (F) + test frequency, `arcVoltage`, `glowVoltage` (V),
+`glowArcTransitionCurrent` (A), `dcHoldoverVoltage` (V), `impulseTransverseDelay` (s), `failSafe`
+(`none`/`failShort`/`failOpen`).
+
+### surgeProtectiveDeviceElectrical
+
+`iecTestClass` (`I`, `II`, `III`, `I+II`), `ulType` (`1`–`4`), `maximumContinuousOperatingVoltage` (U_c, V) +
+type, `nominalDischargeCurrent` (I_n), `maximumDischargeCurrent` (I_max), `impulseDischargeCurrent` (I_imp) — each
+a `pulseRating` — `maximumSurgeCurrentPerPhase` (A), `voltageProtectionLevel` (U_p, V),
+`shortCircuitCurrentRating` (A), `protectiveElements[]` (`mov`, `gdt`, `sparkGap`, `tvsDiode`, `thyristor`,
+`filter`), `poles`, `remoteSignalling`. Nothing required.
+
+### fuseHolderElectrical
+
+A holder contains no fusible element, so it has no breaking capacity or time-current data (both are rejected). It
+is rated by the link it accepts, the current and voltage it carries, and the power the inserted link may
+dissipate in it (IEC 60127-6 / UL 4248).
+
+| Field | Unit | Description |
+|---|---|---|
+| `fuseLink` | — | **Required.** `{format, designation, diameter, length, bladeSize}`. `format` (required) ∈ `cartridge`, `blade`, `radial`, `surfaceMount`, `nhKnifeBlade`, `boltOn`, `squareBody`. `designation` is the size as printed (`5 x 20 mm`, `TR5`, `ATO`, `NH00`). `diameter` / `length` (m) are allowed only for `cartridge`; `bladeSize` (`micro2`, `micro3`, `lowProfileMini`, `mini`, `ato`, `maxi`) only for `blade` |
+| `ratedCurrent` | A | **Required.** Where approvals differ, the highest rating the datasheet gives for the part |
+| `ratedVoltageAc` / `ratedVoltageDc` | V | |
+| `ratedPowerAcceptance` | W | Largest dissipation of the inserted link (IEC 60127-6) |
+| `ratedPowerAcceptanceCurrent` | A | Current it is stated at (`4 W / 16 A`); requires `ratedPowerAcceptance` |
+| `ratedPowerAcceptanceAmbientTemperature` | °C | Ambient it is stated at; requires `ratedPowerAcceptance` |
+| `poles` | — | Fuse links carried |
+| `contactResistance` | Ω | Maximum |
+| `shockSafeCategory` | — | IEC 60127-6 `PC1`, `PC2`, `PC3` |
+
+Example: `examples/08_protection_fuse_holder_schurter_ogn.json` (Schurter OGN 0031.8201, datasheet 01.09.2025).
+Also read for the design: Schurter FPG4 (closed 5 × 20 mm holder).
+
+### thermalCutoffElectrical
+
+The IEC 60691 / UL 60691 vocabulary. The test conditions behind T_h (168 h at rated current) and T_m (10 min,
+voltage applied) belong to the standard and are not repeated per record.
+
+| Field | Unit | Description |
+|---|---|---|
+| `ratedFunctioningTemperature` | °C | **Required.** T_f: opens at this temperature with only a detection current |
+| `functioningTemperature` | °C | dimensionWithTolerance: the actual opening band printed beside T_f ("69 ± 2 °C") |
+| `holdingTemperature` | °C | T_h: carries rated current 168 h without opening |
+| `maximumTemperatureLimit` | °C | T_m: the opened device does not close again or break down up to here |
+| `ratedCurrent` | A | I_r |
+| `ratedVoltageAc` / `ratedVoltageDc` | V | U_r |
+| `breakingCapacities[]` | — | `breakingCapacity` lines ("15 A @ 275 VAC") |
+| `sensingElement` | — | `pellet` (organic thermal pellet), `fusibleAlloy`, `bimetal` |
+| `reset` | — | `nonResettable`, `automaticReset`, `manualReset` |
+
+Example: `examples/09_protection_thermal_cutoff_multicomp_mp001618.json` (Multicomp Pro MP001618, datasheet V1.0
+16/12/19). Also read for the design: Optifuse K10B (Rev C 06/2025) and NEC SCHOTT SEFUSE SF/R.
+
+### Examples
+
+| File | Part | Source |
+|---|---|---|
+| `05_protection_fuse_littelfuse_0451001.json` | Littelfuse 0451001.MRL, NANO2 1 A very fast-acting | Littelfuse 451/453 datasheet, revised 12/01/25 |
+| `06_protection_pptc_bourns_mf_msmf050.json` | Bourns MF-MSMF050-2, 1812 PPTC, I_hold 0.5 A | Bourns MF-MSMF datasheet REV. BE 09/26 |
+| `07_protection_gdt_bourns_2038_15_sm.json` | Bourns 2038-15-SM, 3-electrode SMD GDT 150 V, including "200 A, 10/700 µs, 500 operations" | Bourns 2038 datasheet REV. Q 10/26 |
+| `08_protection_fuse_holder_schurter_ogn.json` | Schurter OGN 0031.8201, 5 × 20 mm THT holder | Schurter OGN datasheet 01.09.2025 |
+| `09_protection_thermal_cutoff_multicomp_mp001618.json` | Multicomp Pro MP001618, 73 °C 15 A thermal fuse | Multicomp Pro BTT datasheet V1.0 16/12/19 |
+
+The `inputs` of each example are labelled illustrative design points; only the `protection` body is part data.
+
+---
+
 ## designRequirements (inputs/designRequirements.json)
 
 Built on the PEAS `designRequirementsBase` mixin (`name`, `role`, `allowedTechnologies`,
@@ -365,7 +525,7 @@ Built on the PEAS `designRequirementsBase` mixin (`name`, `role`, `allowedTechno
 `maximumDimensions`, `application`, `subApplication`), closed with top-level
 `unevaluatedProperties: false`.
 
-`deviceType` (`relay` | `switch`) is required and drives a `oneOf`.
+`deviceType` (`relay` | `switch` | `protection`) is required and drives a `oneOf`.
 
 **Shared:** `contactForm`, `minimumSwitchedCurrent` (A), `minimumSwitchedVoltage` (V),
 `switchedVoltageType`, `loadType`, `minimumElectricalLife`, `minimumMechanicalLife`,
@@ -387,7 +547,16 @@ about. Also: `positions`, `positionSequence`, `detented`, `maximumActuationForce
 `overcurrentProtection`, `userInterface`, `configuration`, `safetyInterlock`,
 `limitDetection`, `modeSelection`.
 
-The `allowedTechnologies` arrays `$ref` the part-side enum anchors so the requirement side
+**`deviceType: "protection"`** — requires **`allowedFamilies[]`** (pinned to
+`protection.json#/$defs/family`): a protection selection starts from the mechanism, and the families are not
+substitutes for one another. Also: `continuousCurrent` (A), `circuitVoltage` (V) + `circuitVoltageType`,
+`prospectiveFaultCurrent` (A), `maximumLetThroughI2t` (A²s), `surgeCurrent` (`pulseRating`),
+`maximumProtectionLevel` (V), and `role` ∈ `inputOvercurrent`, `outputOvercurrent`, `batteryProtection`,
+`semiconductorProtection`, `surgeLineToLine`, `surgeLineToGround`, `telecomPrimary`, `dataLineProtection`.
+The highest ambient a thermal cut-off must hold at is the base `operatingTemperature.maximum`. The shared
+contact-set fields do not apply to protection parts and should be left absent.
+
+The `allowedTechnologies` / `allowedFamilies` arrays `$ref` the part-side enum anchors so the requirement side
 and the part side cannot drift apart.
 
 ---

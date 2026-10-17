@@ -3,7 +3,7 @@
     "$id": "https://psma.com/emas/EMAS.json",
     "$comment": "SPDX-License-Identifier: MIT",
     "title": "EMAS",
-    "description": "Electromechanical Agnostic Structure (EMAS). A document carries inputs, exactly one of {relay, switch} (the field name is the discriminator), and outputs. The two members share one load-side model -- a mechanically actuated contact set, defined once in utils.json -- and differ in what drives it: a relay is driven electrically, a switch mechanically. Circuit breakers are a switch technology, not a third member.",
+    "description": "Electromechanical Agnostic Structure (EMAS). A document carries inputs, exactly one of {relay, switch, protection} (the field name is the discriminator), and outputs. Relay and switch share one load-side model -- a mechanically actuated contact set, defined once in utils.json -- and differ in what drives it: a relay is driven electrically, a switch mechanically. `protection` is the circuit-protection member (fuses, PPTCs, GDTs, spark gaps, SPD modules, fuse holders, thermal cut-offs), with an internal family oneOf. Circuit breakers are a switch technology, not a protection family: one part kind, one home.",
     "type": "object",
     "additionalProperties": false,
     "properties": {
@@ -21,6 +21,11 @@
             "description": "Switch: contacts driven by a mechanical actuator. Circuit breakers are a technology of this member.",
             "title": "switch",
             "$ref": "./switch.json"
+        },
+        "protection": {
+            "description": "Circuit protection: fuse, resettable PPTC fuse, gas discharge tube, spark gap, surge protective device, fuse holder or thermal cut-off (part.family pins the family).",
+            "title": "protection",
+            "$ref": "./protection.json"
         },
         "outputs": {
             "description": "Computed results per operating point. outputs[i] aligns positionally with inputs.operatingPoints[i].",
@@ -44,6 +49,11 @@
         {
             "required": [
                 "switch"
+            ]
+        },
+        {
+            "required": [
+                "protection"
             ]
         }
     ]

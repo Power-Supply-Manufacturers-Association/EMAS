@@ -1,0 +1,138 @@
+{
+  "inputs": {
+    "operatingPoints": [
+      {
+        "name": "12 V rail, 0.5 A load (illustrative design point)",
+        "conditions": {
+          "ambientTemperature": 40
+        },
+        "excitationsPerPort": [
+          {
+            "port": "line",
+            "excitation": {
+              "frequency": 0,
+              "voltage": {
+                "processed": {
+                  "label": "custom",
+                  "offset": 12,
+                  "peak": 12
+                }
+              },
+              "current": {
+                "processed": {
+                  "label": "custom",
+                  "offset": 0.5,
+                  "peak": 0.5
+                }
+              }
+            }
+          }
+        ]
+      }
+    ],
+    "designRequirements": {
+      "name": "12 V secondary rail overcurrent fuse, SMD",
+      "deviceType": "protection",
+      "allowedFamilies": [
+        "fuse"
+      ],
+      "continuousCurrent": 0.5,
+      "circuitVoltage": 12,
+      "circuitVoltageType": "dc",
+      "prospectiveFaultCurrent": 50,
+      "role": "outputOvercurrent"
+    }
+  },
+  "protection": {
+    "manufacturerInfo": {
+      "name": "Littelfuse",
+      "reference": "0451001.MRL",
+      "status": "production",
+      "family": "451",
+      "description": "NANO2 very fast-acting surface-mount fuse, 1 A, 125 V",
+      "datasheetUrl": "https://www.littelfuse.com/assetdocs/fuse-451-and-453-datasheet?assetguid=533cd5cc-956c-4243-867f-6ab5a62f6ba1",
+      "datasheetInfo": {
+        "part": {
+          "partNumber": "0451001.MRL",
+          "series": "451",
+          "family": "fuse",
+          "formFactor": "surfaceMount",
+          "application": "generalPurpose",
+          "description": "451/453 Series Very Fast-Acting Fuse (Nano2 SMF), 1.00 A, amp code 001., gold-plated caps, 1000 pcs tape and reel"
+        },
+        "electrical": {
+          "ratedCurrent": 1.0,
+          "ratedVoltageAc": 125,
+          "ratedVoltageDc": 125,
+          "breakingCapacities": [
+            {
+              "current": 50,
+              "voltage": 125,
+              "voltageType": "acDc"
+            },
+            {
+              "current": 300,
+              "voltage": 32,
+              "voltageType": "dc"
+            },
+            {
+              "current": 100,
+              "voltage": 100,
+              "voltageType": "ac",
+              "standard": "PSE"
+            }
+          ],
+          "speed": "veryFastActing",
+          "meltingI2t": 0.6029,
+          "meltingI2tTime": 0.008,
+          "coldResistance": 0.078,
+          "coldResistanceTestCurrent": 0.1,
+          "openingTimes": [
+            {
+              "currentMultiple": 1.0,
+              "minimumTime": 14400
+            },
+            {
+              "currentMultiple": 2.0,
+              "maximumTime": 5
+            }
+          ]
+        },
+        "thermal": {
+          "operatingTemperature": {
+            "minimum": -55,
+            "maximum": 125
+          }
+        },
+        "mechanical": {
+          "length": {
+            "nominal": 0.0061,
+            "minimum": 0.0059,
+            "maximum": 0.0063
+          },
+          "width": {
+            "nominal": 0.00269,
+            "minimum": 0.00244,
+            "maximum": 0.00294
+          },
+          "height": {
+            "nominal": 0.00269,
+            "minimum": 0.00244,
+            "maximum": 0.00294
+          }
+        },
+        "provenance": [
+          {
+            "source": "manufacturerDatasheet",
+            "verification": "valuesReadFromSource",
+            "verificationDate": "2026-10-18",
+            "sourceName": "Littelfuse 451/453 Series datasheet, revised GD. 12/01/25",
+            "sourceUrl": "https://www.littelfuse.com/assetdocs/fuse-451-and-453-datasheet?assetguid=533cd5cc-956c-4243-867f-6ab5a62f6ba1",
+            "retrievedDate": "2026-10-18"
+          }
+        ]
+      }
+    }
+  },
+  "outputs": []
+}

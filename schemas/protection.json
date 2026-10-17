@@ -1,0 +1,1199 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://psma.com/emas/protection.json",
+    "$comment": "SPDX-License-Identifier: MIT",
+    "title": "protection",
+    "description": "Circuit-protection component data: passive and electromechanical parts whose job is to open or divert a circuit under an overcurrent, an overvoltage or an overtemperature, rather than to switch it on command, plus the holders that carry replaceable fuse links. The presence of the 'protection' field at the top level of an EMAS (or PEAS) document discriminates the device kind -- there is no deviceType property. Inside the kind, `part.family` is a pinned discriminator over a closed oneOf: fuse, resettableFuse (PPTC), gasDischargeTube, sparkGap, surgeProtectiveDevice, fuseHolder and thermalCutoff. Once a part is sourced, every family except surgeProtectiveDevice must state its headline rating (see each electrical block). Circuit breakers are NOT a family here: they live in switch.json as technology 'circuitBreaker' (a switch with a trip release, whose IEC curve letter is trip.curveClass), and one part kind has one home. Fuse switch-disconnectors (a switch that carries a fuse link, e.g. Littelfuse POWR-SWITCH) are switches too, not fuse holders. Varistors stay in RAS, TVS/ESD diodes in SAS diode, thyristor surge protectors (TSPD/TISP) in SAS, ceramic PTC thermistors in RAS thermistor. Ratings are SI (A, V, Ohm, F, s, A^2*s, V/s, W); temperatures are in Celsius, as in every PEAS thermal block.",
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+        "manufacturerInfo": {
+            "title": "protectionManufacturerInfo",
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "name": {
+                    "$ref": "https://psma.com/peas/utils.json#/$defs/manufacturerInfo/properties/name"
+                },
+                "reference": {
+                    "$ref": "https://psma.com/peas/utils.json#/$defs/manufacturerInfo/properties/reference"
+                },
+                "status": {
+                    "$ref": "https://psma.com/peas/utils.json#/$defs/manufacturerInfo/properties/status"
+                },
+                "description": {
+                    "$ref": "https://psma.com/peas/utils.json#/$defs/manufacturerInfo/properties/description"
+                },
+                "orderCode": {
+                    "$ref": "https://psma.com/peas/utils.json#/$defs/manufacturerInfo/properties/orderCode"
+                },
+                "datasheetUrl": {
+                    "$ref": "https://psma.com/peas/utils.json#/$defs/manufacturerInfo/properties/datasheetUrl"
+                },
+                "spiceModel": {
+                    "$ref": "https://psma.com/peas/utils.json#/$defs/manufacturerInfo/properties/spiceModel"
+                },
+                "family": {
+                    "$ref": "https://psma.com/peas/utils.json#/$defs/manufacturerInfo/properties/family"
+                },
+                "datasheetInfo": {
+                    "$ref": "#/$defs/datasheetInfo"
+                }
+            },
+            "required": [
+                "name",
+                "datasheetInfo"
+            ]
+        },
+        "distributorsInfo": {
+            "description": "Where to buy this component",
+            "type": "array",
+            "items": {
+                "$ref": "https://psma.com/peas/utils.json#/$defs/distributorInfo"
+            }
+        }
+    },
+    "anyOf": [
+        {
+            "description": "A sourced part: carries its manufacturer + datasheet.",
+            "required": [
+                "manufacturerInfo"
+            ]
+        },
+        {
+            "description": "A pre-sourcing seed: an empty protection object whose requirements live in the enclosing document's inputs.designRequirements.",
+            "maxProperties": 0
+        }
+    ],
+    "$defs": {
+        "family": {
+            "title": "protectionFamily",
+            "description": "The protection family -- what physical mechanism protects. 'fuse': a one-shot fusible element that melts on overcurrent (cartridge, SMD chip, blade, industrial gG/aR links). 'resettableFuse': a polymeric positive-temperature-coefficient device (PPTC, 'polyfuse', 'PolySwitch', 'Multifuse') that trips to a high-resistance state on overcurrent and resets when the fault is removed -- NOT a ceramic PTC thermistor, which is RAS thermistor. 'gasDischargeTube': a sealed gas-filled arrester (GDT) that sparks over above its DC breakdown and crowbars the line. 'sparkGap': an open or encapsulated air/printed spark gap with no fill gas. 'surgeProtectiveDevice': an assembled SPD module (IEC 61643-11 / UL 1449) built from one or more protective elements and rated as a whole. 'fuseHolder': a holder, clip pair, block or carrier that accepts a replaceable fuse link and is rated as a holder (IEC 60127-6 / UL 4248); it contains no fusible element. 'thermalCutoff': a thermal cut-off / thermal fuse (TCO, IEC 60691 / UL 60691) that opens on OVERTEMPERATURE at its rated functioning temperature, whatever the current -- an organic-pellet, fusible-alloy or bimetal device.",
+            "type": "string",
+            "enum": [
+                "fuse",
+                "resettableFuse",
+                "gasDischargeTube",
+                "sparkGap",
+                "surgeProtectiveDevice",
+                "fuseHolder",
+                "thermalCutoff"
+            ]
+        },
+        "formFactor": {
+            "title": "protectionFormFactor",
+            "description": "Physical form the part is sold in. A union over all families; each family branch of datasheetInfo narrows it to the forms that family is actually made in, so a 'blade' GDT cannot be recorded. 'leadless' is a bare-electrode body with no wires or SMD terminations (a GDT 'core'); 'strap' a battery-strap PPTC; 'nhKnifeBlade' an IEC 60269-2 NH link; 'squareBody' a semiconductor square-body link. 'throughHole' is a board-mounted part with pins through the board whose body is neither a radial nor an axial component body (a PCB fuse holder or clip).",
+            "type": "string",
+            "enum": [
+                "surfaceMount",
+                "throughHoleRadial",
+                "throughHoleAxial",
+                "throughHole",
+                "leadless",
+                "strap",
+                "cartridge",
+                "blade",
+                "boltOn",
+                "nhKnifeBlade",
+                "squareBody",
+                "dinRailModule",
+                "pluggableModule",
+                "pcbModule",
+                "panelMount",
+                "inlineModule"
+            ]
+        },
+        "application": {
+            "title": "protectionApplication",
+            "description": "The circuit class the part is designed and rated for, as the vendor sells it. Orthogonal to family: a telecom fuse and a telecom GDT are both 'telecom'.",
+            "type": "string",
+            "enum": [
+                "generalPurpose",
+                "semiconductorProtection",
+                "photovoltaic",
+                "automotive",
+                "telecom",
+                "battery",
+                "mediumVoltage",
+                "acPower",
+                "dcPower",
+                "dataLine",
+                "coaxial"
+            ]
+        },
+        "datasheetInfo": {
+            "title": "protectionDatasheetInfo",
+            "description": "All information extracted from the protection-part datasheet. `part` is always required. The shape of `electrical` is fixed by `part.family` through the closed oneOf below -- every branch pins the family const, so a record can match exactly one branch and the wrong block is rejected rather than misread. Every family branch except surgeProtectiveDevice also requires `electrical`, whose own required list names the family's headline rating (fuse ratedCurrent, resettableFuse holdCurrent, gasDischargeTube/sparkGap dcSparkoverVoltage, fuseHolder fuseLink + ratedCurrent, thermalCutoff ratedFunctioningTemperature): a sourced protection part without it cannot be selected. The pre-sourcing seed (`protection: {}`) carries no datasheetInfo and is unaffected.",
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "part": {
+                    "$ref": "#/$defs/part"
+                },
+                "electrical": {
+                    "description": "Family-specific electrical block. Its schema is selected by part.family in the oneOf below.",
+                    "type": "object"
+                },
+                "thermal": {
+                    "$ref": "#/$defs/thermal"
+                },
+                "mechanical": {
+                    "$ref": "#/$defs/mechanical"
+                },
+                "provenance": {
+                    "description": "Data-provenance trail.",
+                    "$ref": "https://psma.com/peas/utils.json#/$defs/provenance"
+                }
+            },
+            "required": [
+                "part"
+            ],
+            "oneOf": [
+                {
+                    "title": "fuseDatasheetInfo",
+                    "properties": {
+                        "part": {
+                            "properties": {
+                                "family": {
+                                    "const": "fuse"
+                                },
+                                "formFactor": {
+                                    "enum": [
+                                        "surfaceMount",
+                                        "throughHoleRadial",
+                                        "throughHoleAxial",
+                                        "cartridge",
+                                        "blade",
+                                        "boltOn",
+                                        "nhKnifeBlade",
+                                        "squareBody"
+                                    ]
+                                }
+                            }
+                        },
+                        "electrical": {
+                            "$ref": "#/$defs/fuseElectrical"
+                        }
+                    },
+                    "required": [
+                        "electrical"
+                    ]
+                },
+                {
+                    "title": "resettableFuseDatasheetInfo",
+                    "properties": {
+                        "part": {
+                            "properties": {
+                                "family": {
+                                    "const": "resettableFuse"
+                                },
+                                "formFactor": {
+                                    "enum": [
+                                        "surfaceMount",
+                                        "throughHoleRadial",
+                                        "throughHoleAxial",
+                                        "strap"
+                                    ]
+                                }
+                            }
+                        },
+                        "electrical": {
+                            "$ref": "#/$defs/resettableFuseElectrical"
+                        }
+                    },
+                    "required": [
+                        "electrical"
+                    ]
+                },
+                {
+                    "title": "gasDischargeTubeDatasheetInfo",
+                    "properties": {
+                        "part": {
+                            "properties": {
+                                "family": {
+                                    "const": "gasDischargeTube"
+                                },
+                                "formFactor": {
+                                    "enum": [
+                                        "surfaceMount",
+                                        "throughHoleRadial",
+                                        "throughHoleAxial",
+                                        "leadless"
+                                    ]
+                                }
+                            }
+                        },
+                        "electrical": {
+                            "$ref": "#/$defs/sparkoverElectrical"
+                        }
+                    },
+                    "required": [
+                        "electrical"
+                    ]
+                },
+                {
+                    "title": "sparkGapDatasheetInfo",
+                    "properties": {
+                        "part": {
+                            "properties": {
+                                "family": {
+                                    "const": "sparkGap"
+                                },
+                                "formFactor": {
+                                    "enum": [
+                                        "surfaceMount",
+                                        "throughHoleRadial",
+                                        "throughHoleAxial",
+                                        "leadless"
+                                    ]
+                                }
+                            }
+                        },
+                        "electrical": {
+                            "$ref": "#/$defs/sparkoverElectrical"
+                        }
+                    },
+                    "required": [
+                        "electrical"
+                    ]
+                },
+                {
+                    "title": "surgeProtectiveDeviceDatasheetInfo",
+                    "properties": {
+                        "part": {
+                            "properties": {
+                                "family": {
+                                    "const": "surgeProtectiveDevice"
+                                },
+                                "formFactor": {
+                                    "enum": [
+                                        "dinRailModule",
+                                        "pluggableModule",
+                                        "pcbModule",
+                                        "panelMount",
+                                        "inlineModule",
+                                        "throughHoleRadial"
+                                    ]
+                                }
+                            }
+                        },
+                        "electrical": {
+                            "$ref": "#/$defs/surgeProtectiveDeviceElectrical"
+                        }
+                    }
+                },
+                {
+                    "title": "fuseHolderDatasheetInfo",
+                    "properties": {
+                        "part": {
+                            "properties": {
+                                "family": {
+                                    "const": "fuseHolder"
+                                },
+                                "formFactor": {
+                                    "enum": [
+                                        "surfaceMount",
+                                        "throughHole",
+                                        "panelMount",
+                                        "inlineModule",
+                                        "dinRailModule",
+                                        "boltOn"
+                                    ]
+                                }
+                            }
+                        },
+                        "electrical": {
+                            "$ref": "#/$defs/fuseHolderElectrical"
+                        }
+                    },
+                    "required": [
+                        "electrical"
+                    ]
+                },
+                {
+                    "title": "thermalCutoffDatasheetInfo",
+                    "properties": {
+                        "part": {
+                            "properties": {
+                                "family": {
+                                    "const": "thermalCutoff"
+                                },
+                                "formFactor": {
+                                    "enum": [
+                                        "throughHoleAxial",
+                                        "throughHoleRadial",
+                                        "surfaceMount",
+                                        "boltOn"
+                                    ]
+                                }
+                            }
+                        },
+                        "electrical": {
+                            "$ref": "#/$defs/thermalCutoffElectrical"
+                        }
+                    },
+                    "required": [
+                        "electrical"
+                    ]
+                }
+            ]
+        },
+        "part": {
+            "title": "protectionPart",
+            "description": "Basic protection-part identification. Extends the PEAS datasheetInfoPartBase mixin, sealed once at the top with unevaluatedProperties:false. `family` is required: the vendor category states it for every row, and it is what selects the electrical block.",
+            "allOf": [
+                {
+                    "$ref": "https://psma.com/peas/utils.json#/$defs/datasheetInfoPartBase"
+                },
+                {
+                    "type": "object",
+                    "properties": {
+                        "family": {
+                            "$ref": "#/$defs/family"
+                        },
+                        "formFactor": {
+                            "$ref": "#/$defs/formFactor"
+                        },
+                        "application": {
+                            "$ref": "#/$defs/application"
+                        }
+                    },
+                    "required": [
+                        "family"
+                    ]
+                }
+            ],
+            "unevaluatedProperties": false
+        },
+        "breakingCapacity": {
+            "title": "breakingCapacity",
+            "description": "One line of an interrupting-rating table: the largest prospective fault current the device clears safely AT a stated voltage. Datasheets publish several ('50 A @ 125 VAC/VDC, 300 A @ 32 VDC'); each is a complete rating and they are not interchangeable, so the voltage is required with the current.",
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "current": {
+                    "description": "Breaking (interrupting) capacity, prospective current, in A.",
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                },
+                "voltage": {
+                    "description": "Circuit voltage the breaking capacity is stated at, in V.",
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                },
+                "voltageType": {
+                    "$ref": "./utils.json#/$defs/currentType"
+                },
+                "standard": {
+                    "description": "Standard or approval the line is stated under, as printed (e.g. 'UL 248-14', 'IEC 60127-7', 'PSE').",
+                    "type": "string"
+                }
+            },
+            "required": [
+                "current",
+                "voltage"
+            ]
+        },
+        "openingTime": {
+            "title": "openingTime",
+            "description": "One line of a fuse's opening-time (time-current) table: at `currentMultiple` x the rated current the fuse opens no sooner than `minimumTime` and/or no later than `maximumTime` ('100 %: 4 h minimum; 200 %: 5 s maximum').",
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "currentMultiple": {
+                    "description": "Test current as a multiple of ratedCurrent (2 = 200 %), dimensionless.",
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                },
+                "minimumTime": {
+                    "description": "The fuse must NOT open before this time, in s.",
+                    "type": "number",
+                    "minimum": 0
+                },
+                "maximumTime": {
+                    "description": "The fuse must open within this time, in s.",
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                }
+            },
+            "required": [
+                "currentMultiple"
+            ],
+            "anyOf": [
+                {
+                    "required": [
+                        "minimumTime"
+                    ]
+                },
+                {
+                    "required": [
+                        "maximumTime"
+                    ]
+                }
+            ]
+        },
+        "fuseElectrical": {
+            "title": "fuseElectrical",
+            "description": "Electrical ratings of a one-shot fuse. `ratedCurrent` is required because a fuse record without its ampere rating cannot be selected at all, and every vendor row states it.",
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "ratedCurrent": {
+                    "description": "Rated (ampere) current I_n, in A.",
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                },
+                "ratedVoltageAc": {
+                    "description": "Maximum rated AC voltage, in V RMS. Absent when the part has no AC rating.",
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                },
+                "ratedVoltageDc": {
+                    "description": "Maximum rated DC voltage, in V. Absent when the part has no DC rating.",
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                },
+                "breakingCapacities": {
+                    "description": "Interrupting-rating table; see breakingCapacity.",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/$defs/breakingCapacity"
+                    },
+                    "minItems": 1
+                },
+                "speed": {
+                    "description": "Time-current speed class. IEC 60127 letters: FF = 'veryFastActing', F = 'fastActing', M = 'mediumTimeLag', T = 'timeLag', TT = 'veryTimeLag'. UL wording maps onto the same axis ('fast-acting' = fastActing, 'time-delay'/'slo-blo'/'dual-element' = timeLag).",
+                    "type": "string",
+                    "enum": [
+                        "veryFastActing",
+                        "fastActing",
+                        "mediumTimeLag",
+                        "timeLag",
+                        "veryTimeLag"
+                    ]
+                },
+                "utilizationCategory": {
+                    "description": "IEC 60269 utilisation category, as printed: first letter breaking range (g = full range, a = partial range), second letter application (G general, M motor, R/S semiconductor, PV photovoltaic, Bat battery, L cable -- the legacy German name for gG).",
+                    "type": "string",
+                    "enum": [
+                        "gG",
+                        "gL",
+                        "gM",
+                        "aM",
+                        "gR",
+                        "gS",
+                        "aR",
+                        "gPV",
+                        "gBat"
+                    ]
+                },
+                "ulClass": {
+                    "description": "UL 248 fuse class, as printed (e.g. 'CC', 'J', 'RK5'). Supplementary (UL 248-14) fuses have no class: leave absent.",
+                    "type": "string",
+                    "enum": [
+                        "CC",
+                        "CD",
+                        "CF",
+                        "G",
+                        "H",
+                        "J",
+                        "K1",
+                        "K5",
+                        "L",
+                        "RK1",
+                        "RK5",
+                        "T"
+                    ]
+                },
+                "meltingI2t": {
+                    "description": "Nominal melting integral I^2t, in A^2*s.",
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                },
+                "meltingI2tTime": {
+                    "description": "Pre-arcing time at which meltingI2t is stated ('I2t calculated at 8 ms' = 0.008), in s.",
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                },
+                "clearingI2t": {
+                    "description": "Total clearing (operating) integral I^2t, in A^2*s.",
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                },
+                "clearingI2tVoltage": {
+                    "description": "Circuit voltage at which clearingI2t is stated, in V.",
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                },
+                "coldResistance": {
+                    "description": "Nominal cold resistance, in Ohm.",
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                },
+                "coldResistanceTestCurrent": {
+                    "description": "Measuring current for coldResistance ('measured at 10 % of rated current'), in A.",
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                },
+                "voltageDrop": {
+                    "description": "Voltage drop across the fuse at rated current, in V.",
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                },
+                "powerDissipation": {
+                    "description": "Power dissipated at rated current, in W.",
+                    "type": "number",
+                    "minimum": 0
+                },
+                "openingTimes": {
+                    "description": "Opening-time table; see openingTime.",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/$defs/openingTime"
+                    },
+                    "minItems": 1
+                },
+                "indicating": {
+                    "description": "True when the fuse carries a blown-fuse indicator (striker or visual).",
+                    "type": "boolean"
+                }
+            },
+            "required": [
+                "ratedCurrent"
+            ],
+            "dependentRequired": {
+                "meltingI2tTime": [
+                    "meltingI2t"
+                ],
+                "clearingI2tVoltage": [
+                    "clearingI2t"
+                ],
+                "coldResistanceTestCurrent": [
+                    "coldResistance"
+                ]
+            }
+        },
+        "resettableFuseElectrical": {
+            "title": "resettableFuseElectrical",
+            "description": "Electrical ratings of a polymeric PTC resettable fuse. Currents are stated at `ratingTemperature` (23 degC on most datasheets) because PPTC hold/trip derate steeply with ambient. `holdCurrent` is required: it is the selection key and every vendor row states it.",
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "holdCurrent": {
+                    "description": "I_hold: largest current carried without tripping at ratingTemperature, in A.",
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                },
+                "tripCurrent": {
+                    "description": "I_trip: smallest current that guarantees a trip at ratingTemperature, in A.",
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                },
+                "maximumVoltage": {
+                    "description": "V_max: largest voltage the device withstands in the tripped state, in V.",
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                },
+                "maximumVoltageType": {
+                    "$ref": "./utils.json#/$defs/currentType"
+                },
+                "maximumFaultCurrent": {
+                    "description": "I_max: largest fault current the device withstands at V_max, in A.",
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                },
+                "timeToTrip": {
+                    "description": "Maximum time-to-trip at a stated fault current ('8.0 A, 0.15 s').",
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                        "current": {
+                            "description": "Fault current, in A.",
+                            "type": "number",
+                            "exclusiveMinimum": 0
+                        },
+                        "time": {
+                            "description": "Maximum time to trip at that current, in s.",
+                            "type": "number",
+                            "exclusiveMinimum": 0
+                        }
+                    },
+                    "required": [
+                        "current",
+                        "time"
+                    ]
+                },
+                "trippedPowerDissipation": {
+                    "description": "Power dissipated in the tripped state, typical, in W.",
+                    "type": "number",
+                    "minimum": 0
+                },
+                "minimumResistance": {
+                    "description": "R_min: minimum initial resistance before first trip, in Ohm.",
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                },
+                "maximumResistance": {
+                    "description": "R_max: maximum initial resistance before first trip, in Ohm.",
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                },
+                "maximumResistanceAfterTrip": {
+                    "description": "R1_max: maximum resistance one hour after the first trip (or reflow), in Ohm.",
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                },
+                "ratingTemperature": {
+                    "description": "Ambient temperature at which the hold/trip currents and resistances are stated, in Celsius.",
+                    "type": "number"
+                }
+            },
+            "required": [
+                "holdCurrent"
+            ]
+        },
+        "pulseRating": {
+            "title": "pulseRating",
+            "description": "A surge-current rating paired with the standard impulse it is stated at. The waveform is the shared PEAS surgeWaveform vocabulary (never a module-local copy). A current line printed at the ITU-T 10/700 generator ('200 A, 10/700 us') is recorded with '10/700', as printed; '5/320' is used only when the datasheet names the current wave by its own shape. A rating printed at a waveform outside the list cannot be recorded here and is left out rather than approximated.",
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "current": {
+                    "description": "Peak impulse current, in A.",
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                },
+                "waveform": {
+                    "$ref": "https://psma.com/peas/utils.json#/$defs/surgeWaveform"
+                },
+                "operations": {
+                    "description": "Number of impulses the rating is stated for (1 = single shot), dimensionless.",
+                    "type": "integer",
+                    "minimum": 1
+                }
+            },
+            "required": [
+                "current",
+                "waveform"
+            ]
+        },
+        "sparkoverElectrical": {
+            "title": "sparkoverElectrical",
+            "description": "Electrical ratings shared by the two sparkover families, gasDischargeTube and sparkGap: a voltage-triggered crowbar characterised by its DC breakdown, impulse breakdown at a ramp rate, and the surge current it survives. `dcSparkoverVoltage` is required: it is printed in every vendor row and it is the selection key.",
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "electrodeCount": {
+                    "description": "Number of electrodes (2 = two-terminal line-to-line or line-to-ground; 3 = balanced L1/L2/ground), dimensionless.",
+                    "type": "integer",
+                    "minimum": 2
+                },
+                "dcSparkoverVoltage": {
+                    "description": "DC sparkover (breakdown) voltage, in V, with its tolerance band ('150 V +/-25 %' = nominal 150, minimum 112.5, maximum 187.5).",
+                    "$ref": "https://psma.com/peas/utils.json#/$defs/dimensionWithTolerance"
+                },
+                "dcSparkoverRampRate": {
+                    "description": "Voltage ramp rate at which dcSparkoverVoltage is measured ('@ 100 V/s'), in V/s.",
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                },
+                "impulseSparkoverVoltages": {
+                    "description": "Impulse sparkover voltage at stated ramp rates.",
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                            "voltage": {
+                                "description": "Impulse sparkover voltage, in V.",
+                                "type": "number",
+                                "exclusiveMinimum": 0
+                            },
+                            "rampRate": {
+                                "description": "Voltage ramp rate (100 V/us = 1e8), in V/s.",
+                                "type": "number",
+                                "exclusiveMinimum": 0
+                            },
+                            "bound": {
+                                "description": "Whether the printed value is a typical or a maximum.",
+                                "type": "string",
+                                "enum": [
+                                    "typical",
+                                    "maximum"
+                                ]
+                            }
+                        },
+                        "required": [
+                            "voltage",
+                            "rampRate"
+                        ]
+                    },
+                    "minItems": 1
+                },
+                "impulseDischargeCurrents": {
+                    "description": "Impulse discharge-current ratings (each paired with its waveform and number of operations).",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/$defs/pulseRating"
+                    },
+                    "minItems": 1
+                },
+                "acDischargeCurrents": {
+                    "description": "Alternating (power-cross) discharge-current ratings.",
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                            "current": {
+                                "description": "AC discharge current, in A RMS.",
+                                "type": "number",
+                                "exclusiveMinimum": 0
+                            },
+                            "duration": {
+                                "description": "Duration of each application, in s.",
+                                "type": "number",
+                                "exclusiveMinimum": 0
+                            },
+                            "frequency": {
+                                "description": "Line frequency of the test current, in Hz.",
+                                "type": "number",
+                                "exclusiveMinimum": 0
+                            },
+                            "operations": {
+                                "description": "Number of applications the rating is stated for, dimensionless.",
+                                "type": "integer",
+                                "minimum": 1
+                            }
+                        },
+                        "required": [
+                            "current",
+                            "duration"
+                        ]
+                    },
+                    "minItems": 1
+                },
+                "insulationResistance": {
+                    "description": "Minimum insulation resistance in the off state, in Ohm.",
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                },
+                "insulationResistanceTestVoltage": {
+                    "description": "DC test voltage for insulationResistance, in V.",
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                },
+                "capacitance": {
+                    "description": "Maximum off-state capacitance, in F.",
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                },
+                "capacitanceTestFrequency": {
+                    "description": "Test frequency for capacitance, in Hz.",
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                },
+                "arcVoltage": {
+                    "description": "Arc-mode voltage, typical, in V.",
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                },
+                "glowVoltage": {
+                    "description": "Glow-mode voltage, typical, in V.",
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                },
+                "glowArcTransitionCurrent": {
+                    "description": "Current above which the discharge passes from glow to arc, in A.",
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                },
+                "dcHoldoverVoltage": {
+                    "description": "Largest DC line voltage at which the discharge still extinguishes after a surge, in V.",
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                },
+                "impulseTransverseDelay": {
+                    "description": "Maximum delay between the sparkover of the two gaps of a 3-electrode tube, in s.",
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                },
+                "failSafe": {
+                    "description": "External fail-safe mechanism: 'failShort' is a thermal clip that shorts the device after sustained conduction ('FS'/'FSHORT' suffixes); 'none' = no fail-safe.",
+                    "type": "string",
+                    "enum": [
+                        "none",
+                        "failShort",
+                        "failOpen"
+                    ]
+                }
+            },
+            "required": [
+                "dcSparkoverVoltage"
+            ],
+            "dependentRequired": {
+                "insulationResistanceTestVoltage": [
+                    "insulationResistance"
+                ],
+                "capacitanceTestFrequency": [
+                    "capacitance"
+                ],
+                "dcSparkoverRampRate": [
+                    "dcSparkoverVoltage"
+                ]
+            }
+        },
+        "surgeProtectiveDeviceElectrical": {
+            "title": "surgeProtectiveDeviceElectrical",
+            "description": "Ratings of an assembled surge protective device, in the IEC 61643-11 / UL 1449 vocabulary. Nothing is required: the vendor rows sampled for this proposal (Eaton panel SPDs, Bourns Ethernet SPDs) state a surge current or a class but rarely U_c, and requiring it would reject real parts.",
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "iecTestClass": {
+                    "description": "IEC 61643-11 test class ('Type 1' = class I, tested with I_imp 10/350; 'Type 2' = class II, I_n 8/20; 'Type 3' = class III, combination wave). 'I+II' for combined Type 1+2 devices.",
+                    "type": "string",
+                    "enum": [
+                        "I",
+                        "II",
+                        "III",
+                        "I+II"
+                    ]
+                },
+                "ulType": {
+                    "description": "UL 1449 type designation ('1'..'4').",
+                    "type": "string",
+                    "enum": [
+                        "1",
+                        "2",
+                        "3",
+                        "4"
+                    ]
+                },
+                "maximumContinuousOperatingVoltage": {
+                    "description": "U_c / MCOV: largest continuous voltage that may be applied, in V.",
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                },
+                "maximumContinuousOperatingVoltageType": {
+                    "$ref": "./utils.json#/$defs/currentType"
+                },
+                "nominalDischargeCurrent": {
+                    "description": "I_n: nominal discharge current (conventionally 8/20).",
+                    "$ref": "#/$defs/pulseRating"
+                },
+                "maximumDischargeCurrent": {
+                    "description": "I_max: maximum discharge current (conventionally 8/20, single shot).",
+                    "$ref": "#/$defs/pulseRating"
+                },
+                "impulseDischargeCurrent": {
+                    "description": "I_imp: lightning impulse current of a Type 1 device (conventionally 10/350).",
+                    "$ref": "#/$defs/pulseRating"
+                },
+                "maximumSurgeCurrentPerPhase": {
+                    "description": "UL-style surge current rating per phase (sum over all protection modes of that phase), in A.",
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                },
+                "voltageProtectionLevel": {
+                    "description": "U_p / VPR: voltage protection level, in V.",
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                },
+                "shortCircuitCurrentRating": {
+                    "description": "SCCR / I_SCCR: prospective short-circuit current the SPD withstands with its stated back-up protection, in A.",
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                },
+                "protectiveElements": {
+                    "description": "Protective components inside the module.",
+                    "type": "array",
+                    "items": {
+                        "type": "string",
+                        "enum": [
+                            "mov",
+                            "gdt",
+                            "sparkGap",
+                            "tvsDiode",
+                            "thyristor",
+                            "filter"
+                        ]
+                    },
+                    "minItems": 1,
+                    "uniqueItems": true
+                },
+                "poles": {
+                    "description": "Number of protected lines/poles, dimensionless.",
+                    "type": "integer",
+                    "minimum": 1
+                },
+                "remoteSignalling": {
+                    "description": "True when the SPD has a remote status (end-of-life) contact.",
+                    "type": "boolean"
+                }
+            },
+            "required": [],
+            "dependentRequired": {
+                "maximumContinuousOperatingVoltageType": [
+                    "maximumContinuousOperatingVoltage"
+                ]
+            }
+        },
+        "fuseLink": {
+            "title": "fuseLink",
+            "description": "The fuse link a holder accepts. `format` is the physical kind and selects which size fields apply; `designation` keeps the size exactly as printed ('5 x 20 mm', '6.3 x 32 mm', 'TR5', 'ATO', 'NH00'), so a size outside the structured fields is still recorded verbatim rather than approximated.",
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "format": {
+                    "description": "Physical kind of fuse link: 'cartridge' a cylindrical glass/ceramic link with end caps (5 x 20, 6.3 x 32, 10 x 38 ...); 'blade' an automotive blade fuse (ISO 8820-3); 'radial' a radial-lead miniature fuse (TR5/TE5); 'surfaceMount' an SMD chip fuse; 'nhKnifeBlade' an IEC 60269-2 NH link; 'boltOn' a bolted link; 'squareBody' a semiconductor square-body link.",
+                    "type": "string",
+                    "enum": [
+                        "cartridge",
+                        "blade",
+                        "radial",
+                        "surfaceMount",
+                        "nhKnifeBlade",
+                        "boltOn",
+                        "squareBody"
+                    ]
+                },
+                "designation": {
+                    "description": "Fuse-link size as printed on the datasheet.",
+                    "type": "string",
+                    "minLength": 1
+                },
+                "diameter": {
+                    "description": "Cartridge diameter, in m (5 x 20 mm = 0.005).",
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                },
+                "length": {
+                    "description": "Cartridge length, in m (5 x 20 mm = 0.020).",
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                },
+                "bladeSize": {
+                    "description": "Automotive blade size as printed: 'micro2' (MICRO2), 'micro3' (MICRO3), 'lowProfileMini' (LP-MINI / APS), 'mini' (MINI / ATM), 'ato' (regular ATO/ATC), 'maxi' (MAXI / APX).",
+                    "type": "string",
+                    "enum": [
+                        "micro2",
+                        "micro3",
+                        "lowProfileMini",
+                        "mini",
+                        "ato",
+                        "maxi"
+                    ]
+                }
+            },
+            "required": [
+                "format"
+            ],
+            "allOf": [
+                {
+                    "if": {
+                        "properties": {
+                            "format": {
+                                "const": "cartridge"
+                            }
+                        },
+                        "required": [
+                            "format"
+                        ]
+                    },
+                    "else": {
+                        "not": {
+                            "anyOf": [
+                                {
+                                    "required": [
+                                        "diameter"
+                                    ]
+                                },
+                                {
+                                    "required": [
+                                        "length"
+                                    ]
+                                }
+                            ]
+                        }
+                    }
+                },
+                {
+                    "if": {
+                        "properties": {
+                            "format": {
+                                "const": "blade"
+                            }
+                        },
+                        "required": [
+                            "format"
+                        ]
+                    },
+                    "else": {
+                        "not": {
+                            "required": [
+                                "bladeSize"
+                            ]
+                        }
+                    }
+                }
+            ]
+        },
+        "fuseHolderElectrical": {
+            "title": "fuseHolderElectrical",
+            "description": "Ratings of a fuse holder (IEC 60127-6 / UL 4248). A holder contains no fusible element, so it has no breaking capacity or time-current data: it is rated by the link it accepts, the current and voltage it carries, and the power the inserted link may dissipate in it. `fuseLink` and `ratedCurrent` are required once sourced: a holder cannot be selected without knowing which link fits and how much current it carries, and every vendor row states both. Where approvals state different ratings, record the highest one the datasheet gives for the part and cite it in provenance.",
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "fuseLink": {
+                    "$ref": "#/$defs/fuseLink"
+                },
+                "ratedCurrent": {
+                    "description": "Rated current of the holder, in A.",
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                },
+                "ratedVoltageAc": {
+                    "description": "Rated AC voltage, in V RMS. Absent when the holder has no AC rating.",
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                },
+                "ratedVoltageDc": {
+                    "description": "Rated DC voltage, in V. Absent when the holder has no DC rating.",
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                },
+                "ratedPowerAcceptance": {
+                    "description": "Rated power acceptance: the largest power the inserted fuse link may dissipate in the holder, in W (IEC 60127-6).",
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                },
+                "ratedPowerAcceptanceCurrent": {
+                    "description": "Current at which ratedPowerAcceptance is stated ('4 W / 16 A'), in A.",
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                },
+                "ratedPowerAcceptanceAmbientTemperature": {
+                    "description": "Ambient temperature at which ratedPowerAcceptance is stated ('@ Ta 23 degC'), in Celsius.",
+                    "type": "number"
+                },
+                "poles": {
+                    "description": "Number of fuse links the holder carries (one per pole), dimensionless.",
+                    "type": "integer",
+                    "minimum": 1
+                },
+                "contactResistance": {
+                    "description": "Maximum contact resistance of the holder, in Ohm.",
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                },
+                "shockSafeCategory": {
+                    "description": "IEC 60127-6 shock-safe (touch-protection) category of the holder: 'PC1', 'PC2' or 'PC3'.",
+                    "type": "string",
+                    "enum": [
+                        "PC1",
+                        "PC2",
+                        "PC3"
+                    ]
+                }
+            },
+            "required": [
+                "fuseLink",
+                "ratedCurrent"
+            ],
+            "dependentRequired": {
+                "ratedPowerAcceptanceCurrent": [
+                    "ratedPowerAcceptance"
+                ],
+                "ratedPowerAcceptanceAmbientTemperature": [
+                    "ratedPowerAcceptance"
+                ]
+            }
+        },
+        "thermalCutoffElectrical": {
+            "title": "thermalCutoffElectrical",
+            "description": "Ratings of a thermal cut-off (IEC 60691 / UL 60691), in that standard's vocabulary. `ratedFunctioningTemperature` (T_f) is required once sourced: it is the selection key and every vendor row states it. Temperatures are in Celsius; the conditions behind T_h and T_m are the standard's (168 h at rated current; 10 min with voltage applied), so they are not repeated here.",
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "ratedFunctioningTemperature": {
+                    "description": "T_f: rated functioning temperature, the temperature at which the device opens with only a detection current flowing, in Celsius.",
+                    "type": "number"
+                },
+                "functioningTemperature": {
+                    "description": "Actual functioning (opening) temperature band as printed beside T_f ('operating temperature 69 +/-2 degC' = nominal 69, minimum 67, maximum 71), in Celsius.",
+                    "$ref": "https://psma.com/peas/utils.json#/$defs/dimensionWithTolerance"
+                },
+                "holdingTemperature": {
+                    "description": "T_h: holding temperature, the largest temperature at which the device carries its rated current for 168 h without opening, in Celsius.",
+                    "type": "number"
+                },
+                "maximumTemperatureLimit": {
+                    "description": "T_m: maximum temperature limit, the largest temperature the OPENED device withstands without closing again or breaking down, in Celsius.",
+                    "type": "number"
+                },
+                "ratedCurrent": {
+                    "description": "Rated current I_r, in A.",
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                },
+                "ratedVoltageAc": {
+                    "description": "Rated AC voltage U_r, in V RMS. Absent when the part has no AC rating.",
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                },
+                "ratedVoltageDc": {
+                    "description": "Rated DC voltage, in V. Absent when the part has no DC rating.",
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                },
+                "breakingCapacities": {
+                    "description": "Interrupting-rating lines ('15 A @ 275 VAC'); see breakingCapacity.",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/$defs/breakingCapacity"
+                    },
+                    "minItems": 1
+                },
+                "sensingElement": {
+                    "description": "What senses the temperature: 'pellet' a thermo-sensitive organic pellet that melts at T_f and releases a spring contact ('thermal pellet'); 'fusibleAlloy' a low-melting alloy link that melts and draws apart; 'bimetal' a snap-action bimetal disc (thermal protector).",
+                    "type": "string",
+                    "enum": [
+                        "pellet",
+                        "fusibleAlloy",
+                        "bimetal"
+                    ]
+                },
+                "reset": {
+                    "description": "Whether and how the device recloses after it has opened: 'nonResettable' a one-shot thermal fuse; 'automaticReset' recloses by itself on cooling (bimetal); 'manualReset' recloses only when reset by hand (bimetal with a reset button).",
+                    "type": "string",
+                    "enum": [
+                        "nonResettable",
+                        "automaticReset",
+                        "manualReset"
+                    ]
+                }
+            },
+            "required": [
+                "ratedFunctioningTemperature"
+            ]
+        },
+        "thermal": {
+            "title": "protectionThermal",
+            "allOf": [
+                {
+                    "$ref": "./utils.json#/$defs/thermalBase"
+                }
+            ],
+            "unevaluatedProperties": false
+        },
+        "mechanical": {
+            "title": "protectionMechanical",
+            "allOf": [
+                {
+                    "$ref": "./utils.json#/$defs/mechanicalBase"
+                }
+            ],
+            "unevaluatedProperties": false
+        }
+    }
+}

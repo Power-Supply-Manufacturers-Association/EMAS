@@ -1,0 +1,102 @@
+{
+  "inputs": {
+    "operatingPoints": [
+      {
+        "name": "230 V AC mains inlet, 2 A load (illustrative design point)",
+        "conditions": {
+          "ambientTemperature": 40
+        },
+        "excitationsPerPort": [
+          {
+            "port": "line",
+            "excitation": {
+              "frequency": 50,
+              "voltage": {
+                "processed": {
+                  "label": "custom",
+                  "offset": 0,
+                  "peak": 325
+                }
+              },
+              "current": {
+                "processed": {
+                  "label": "custom",
+                  "offset": 0,
+                  "peak": 2.83
+                }
+              }
+            }
+          }
+        ]
+      }
+    ],
+    "designRequirements": {
+      "name": "Mains input fuse holder for a 5 x 20 mm link, PCB",
+      "deviceType": "protection",
+      "allowedFamilies": [
+        "fuseHolder"
+      ],
+      "continuousCurrent": 2,
+      "circuitVoltage": 264,
+      "circuitVoltageType": "ac",
+      "role": "inputOvercurrent"
+    }
+  },
+  "protection": {
+    "manufacturerInfo": {
+      "name": "Schurter",
+      "reference": "0031.8201",
+      "status": "production",
+      "family": "OGN",
+      "description": "Fuseholder open design, 5 x 20 mm, THT, pin distance 22.5 mm, tin-plated, bulk 100 pcs",
+      "datasheetUrl": "https://www.schurter.com/en/datasheet/typ_OGN.pdf",
+      "datasheetInfo": {
+        "part": {
+          "partNumber": "0031.8201",
+          "series": "OGN",
+          "family": "fuseHolder",
+          "formFactor": "throughHole",
+          "application": "acPower",
+          "description": "OGN Fuseholder Open Design, 5 x 20 mm, THT, IEC 60335-1"
+        },
+        "electrical": {
+          "fuseLink": {
+            "format": "cartridge",
+            "designation": "5 x 20 mm",
+            "diameter": 0.005,
+            "length": 0.02
+          },
+          "ratedCurrent": 16,
+          "ratedVoltageAc": 500,
+          "ratedVoltageDc": 500,
+          "ratedPowerAcceptance": 4,
+          "ratedPowerAcceptanceCurrent": 16,
+          "ratedPowerAcceptanceAmbientTemperature": 23,
+          "contactResistance": 0.01,
+          "shockSafeCategory": "PC1"
+        },
+        "thermal": {
+          "operatingTemperature": {
+            "minimum": -40,
+            "maximum": 85
+          }
+        },
+        "mechanical": {
+          "weight": 0.0017,
+          "assemblyType": "tht"
+        },
+        "provenance": [
+          {
+            "source": "manufacturerDatasheet",
+            "verification": "valuesReadFromSource",
+            "verificationDate": "2026-10-18",
+            "sourceName": "Schurter OGN datasheet, 01.09.2025",
+            "sourceUrl": "https://www.schurter.com/en/datasheet/typ_OGN.pdf",
+            "retrievedDate": "2026-10-18"
+          }
+        ]
+      }
+    }
+  },
+  "outputs": []
+}

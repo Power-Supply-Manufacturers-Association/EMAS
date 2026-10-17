@@ -17,6 +17,10 @@ Covers:
       - the `input` oneOf cannot be satisfied without its pinned inputType const
       - a trip block is confined to technology: circuitBreaker
       - the empty seeds {relay: {}} and {switch: {}} must PASS
+  * the protection member (fuse, PPTC, GDT, spark gap, SPD, fuse holder, thermal cut-off):
+    five datasheet examples validate as EMAS and as PEAS citizens; the family oneOf, the
+    per-family formFactor narrowing, the headline-rating requirements and the closed blocks
+    reject what they must; a breaker keeps its home in switch (trip.curveClass)
 """
 
 import copy
@@ -41,7 +45,17 @@ EMAS_SCHEMA_FILES = [
     "utils.json",
     "relay.json",
     "switch.json",
+    "protection.json",
     "inputs/designRequirements.json",
+]
+
+
+PROTECTION_EXAMPLES = [
+    "05_protection_fuse_littelfuse_0451001.json",
+    "06_protection_pptc_bourns_mf_msmf050.json",
+    "07_protection_gdt_bourns_2038_15_sm.json",
+    "08_protection_fuse_holder_schurter_ogn.json",
+    "09_protection_thermal_cutoff_multicomp_mp001618.json",
 ]
 
 
@@ -528,3 +542,283 @@ def test_design_requirements_base_fields_accepted(emas_validator, relay_doc):
     """unevaluatedProperties must NOT reject designRequirementsBase's own fields."""
     relay_doc["inputs"]["designRequirements"]["market"] = "industrial"
     assert_valid(emas_validator, relay_doc)
+
+
+# ---------------------------------------------------------------------------
+# The protection member
+# ---------------------------------------------------------------------------
+
+@pytest.fixture(scope="session")
+def protection_validator(schemas, registry):
+    return Draft202012Validator(schemas["https://psma.com/emas/protection.json"], registry=registry)
+
+
+@pytest.fixture(scope="session")
+def peas_validator(registry):
+    """PEAS citizenship: the PEAS root resolves EMAS through the sibling registry."""
+    sib = {}
+    for repo in ("RAS", "SAS", "CAS", "MAS", "CTAS", "CONAS", "AAS", "TDAS"):
+        for path in (REPO.parent / repo / "schemas").rglob("*.json"):
+            s = _load(path)
+            if "$id" in s:
+                sib[s["$id"]] = s
+    reg = registry.with_resources(
+        [(sid, Resource(contents=s, specification=DRAFT202012)) for sid, s in sib.items()])
+    return Draft202012Validator({"$ref": "https://psma.com/peas/peas.json"}, registry=reg)
+
+
+def _prot(name):
+    return _load(EXAMPLES_DIR / name)
+
+
+def _di(doc):
+    return doc["protection"]["manufacturerInfo"]["datasheetInfo"]
+
+
+@pytest.fixture
+def fuse_doc():
+    return _prot(PROTECTION_EXAMPLES[0])
+
+
+@pytest.fixture
+def pptc_doc():
+    return _prot(PROTECTION_EXAMPLES[1])
+
+
+@pytest.fixture
+def gdt_doc():
+    return _prot(PROTECTION_EXAMPLES[2])
+
+
+@pytest.fixture
+def holder_doc():
+    return _prot(PROTECTION_EXAMPLES[3])
+
+
+@pytest.fixture
+def tco_doc():
+    return _prot(PROTECTION_EXAMPLES[4])
+
+
+@pytest.mark.parametrize("name", PROTECTION_EXAMPLES)
+def test_protection_example_validates(emas_validator, name):
+    assert_valid(emas_validator, _prot(name))
+
+
+@pytest.mark.parametrize("name", PROTECTION_EXAMPLES)
+def test_protection_example_is_a_peas_citizen(peas_validator, name):
+    d = _prot(name)
+    assert_valid(peas_validator, {"inputs": d["inputs"], "protection": d["protection"]})
+
+
+def test_protection_examples_cover_every_family_but_spd_and_spark_gap():
+    fams = {_di(_prot(n))["part"]["family"] for n in PROTECTION_EXAMPLES}
+    assert fams == {"fuse", "resettableFuse", "gasDischargeTube", "fuseHolder", "thermalCutoff"}
+
+
+def test_gdt_example_records_a_10_700_current_line(gdt_doc):
+    """D5: '200 A, 10/700 us, 500 operations' (Bourns 2038) is stored as printed."""
+    lines = _di(gdt_doc)["electrical"]["impulseDischargeCurrents"]
+    assert {"current": 200, "waveform": "10/700", "operations": 500} in lines
+
+
+def test_protection_empty_seed_validates(emas_validator, fuse_doc):
+    fuse_doc["protection"] = {}
+    assert_valid(emas_validator, fuse_doc)
+
+
+def test_protection_seed_with_a_stray_key_rejected(protection_validator):
+    assert_invalid(protection_validator, {"family": "fuse"})
+
+
+def test_protection_and_relay_together_rejected(emas_validator, fuse_doc, relay_doc):
+    fuse_doc["relay"] = relay_doc["relay"]
+    assert_invalid(emas_validator, fuse_doc)
+
+
+def test_family_required(emas_validator, fuse_doc):
+    del _di(fuse_doc)["part"]["family"]
+    assert_invalid(emas_validator, fuse_doc)
+
+
+def test_unknown_family_rejected(emas_validator, fuse_doc):
+    _di(fuse_doc)["part"]["family"] = "circuitBreaker"
+    assert_invalid(emas_validator, fuse_doc)
+
+
+@pytest.mark.parametrize("family", ["resettableFuse", "gasDischargeTube", "sparkGap",
+                                    "surgeProtectiveDevice", "fuseHolder", "thermalCutoff"])
+def test_fuse_electrical_under_another_family_rejected(emas_validator, fuse_doc, family):
+    di = _di(fuse_doc)
+    di["part"]["family"] = family
+    di["part"].pop("formFactor")
+    assert_invalid(emas_validator, fuse_doc)
+
+
+@pytest.mark.parametrize("name,form", [
+    (PROTECTION_EXAMPLES[2], "blade"),          # no blade GDT
+    (PROTECTION_EXAMPLES[1], "cartridge"),      # no cartridge PPTC
+    (PROTECTION_EXAMPLES[3], "throughHoleAxial"),  # no axial fuse holder
+    (PROTECTION_EXAMPLES[4], "cartridge"),      # no cartridge TCO
+])
+def test_form_factor_narrowed_per_family(emas_validator, name, form):
+    d = _prot(name)
+    _di(d)["part"]["formFactor"] = form
+    assert_invalid(emas_validator, d)
+
+
+@pytest.mark.parametrize("name,field", [
+    (PROTECTION_EXAMPLES[0], "ratedCurrent"),
+    (PROTECTION_EXAMPLES[1], "holdCurrent"),
+    (PROTECTION_EXAMPLES[3], "fuseLink"),
+    (PROTECTION_EXAMPLES[3], "ratedCurrent"),
+    (PROTECTION_EXAMPLES[4], "ratedFunctioningTemperature"),
+])
+def test_headline_rating_required(emas_validator, name, field):
+    d = _prot(name)
+    del _di(d)["electrical"][field]
+    assert_invalid(emas_validator, d)
+
+
+def test_gdt_dc_sparkover_required(emas_validator, gdt_doc):
+    e = _di(gdt_doc)["electrical"]
+    del e["dcSparkoverVoltage"], e["dcSparkoverRampRate"]
+    assert_invalid(emas_validator, gdt_doc)
+
+
+@pytest.mark.parametrize("name", PROTECTION_EXAMPLES)
+def test_sourced_part_without_electrical_rejected(emas_validator, name):
+    """D3: once sourced, every family but SPD must state its headline rating."""
+    d = _prot(name)
+    del _di(d)["electrical"]
+    assert_invalid(emas_validator, d)
+
+
+def test_spd_without_electrical_still_valid(emas_validator, gdt_doc):
+    di = _di(gdt_doc)
+    di["part"]["family"] = "surgeProtectiveDevice"
+    di["part"]["formFactor"] = "dinRailModule"
+    del di["electrical"]
+    gdt_doc["inputs"]["designRequirements"]["allowedFamilies"] = ["surgeProtectiveDevice"]
+    assert_valid(emas_validator, gdt_doc)
+
+
+def test_breaking_capacity_needs_its_voltage(emas_validator, fuse_doc):
+    del _di(fuse_doc)["electrical"]["breakingCapacities"][0]["voltage"]
+    assert_invalid(emas_validator, fuse_doc)
+
+
+def test_opening_time_needs_a_bound(emas_validator, fuse_doc):
+    del _di(fuse_doc)["electrical"]["openingTimes"][1]["maximumTime"]
+    assert_invalid(emas_validator, fuse_doc)
+
+
+def test_melting_i2t_time_needs_the_i2t(emas_validator, fuse_doc):
+    del _di(fuse_doc)["electrical"]["meltingI2t"]
+    assert_invalid(emas_validator, fuse_doc)
+
+
+def test_pulse_waveform_outside_peas_vocabulary_rejected(emas_validator, gdt_doc):
+    _di(gdt_doc)["electrical"]["impulseDischargeCurrents"][0]["waveform"] = "1.2/50"
+    assert_invalid(emas_validator, gdt_doc)
+
+
+def test_part_is_sealed(emas_validator, fuse_doc):
+    _di(fuse_doc)["part"]["ratedCurrent"] = 1.0
+    assert_invalid(emas_validator, fuse_doc)
+
+
+def test_pptc_electrical_is_closed(emas_validator, pptc_doc):
+    _di(pptc_doc)["electrical"]["ratedCurrent"] = 0.5
+    assert_invalid(emas_validator, pptc_doc)
+
+
+def test_holder_has_no_breaking_capacity(emas_validator, holder_doc):
+    _di(holder_doc)["electrical"]["breakingCapacities"] = [{"current": 35, "voltage": 250}]
+    assert_invalid(emas_validator, holder_doc)
+
+
+def test_holder_fuse_link_format_required(emas_validator, holder_doc):
+    del _di(holder_doc)["electrical"]["fuseLink"]["format"]
+    assert_invalid(emas_validator, holder_doc)
+
+
+def test_holder_cartridge_size_only_on_cartridge(emas_validator, holder_doc):
+    _di(holder_doc)["electrical"]["fuseLink"]["format"] = "blade"
+    assert_invalid(emas_validator, holder_doc)
+
+
+def test_holder_blade_size_only_on_blade(emas_validator, holder_doc):
+    _di(holder_doc)["electrical"]["fuseLink"]["bladeSize"] = "mini"
+    assert_invalid(emas_validator, holder_doc)
+
+
+def test_holder_blade_link_valid(emas_validator, holder_doc):
+    _di(holder_doc)["electrical"]["fuseLink"] = {"format": "blade", "designation": "ATO", "bladeSize": "ato"}
+    assert_valid(emas_validator, holder_doc)
+
+
+def test_holder_power_acceptance_current_needs_the_power(emas_validator, holder_doc):
+    del _di(holder_doc)["electrical"]["ratedPowerAcceptance"]
+    assert_invalid(emas_validator, holder_doc)
+
+
+def test_holder_unknown_shock_safe_category_rejected(emas_validator, holder_doc):
+    _di(holder_doc)["electrical"]["shockSafeCategory"] = "PC4"
+    assert_invalid(emas_validator, holder_doc)
+
+
+def test_tco_unknown_sensing_element_rejected(emas_validator, tco_doc):
+    _di(tco_doc)["electrical"]["sensingElement"] = "wax"
+    assert_invalid(emas_validator, tco_doc)
+
+
+def test_tco_unknown_reset_rejected(emas_validator, tco_doc):
+    _di(tco_doc)["electrical"]["reset"] = "sometimes"
+    assert_invalid(emas_validator, tco_doc)
+
+
+def test_tco_electrical_is_closed(emas_validator, tco_doc):
+    _di(tco_doc)["electrical"]["holdCurrent"] = 1.0
+    assert_invalid(emas_validator, tco_doc)
+
+
+def test_design_requirements_protection_needs_allowed_families(emas_validator, fuse_doc):
+    del fuse_doc["inputs"]["designRequirements"]["allowedFamilies"]
+    assert_invalid(emas_validator, fuse_doc)
+
+
+def test_design_requirements_unknown_family_rejected(emas_validator, fuse_doc):
+    fuse_doc["inputs"]["designRequirements"]["allowedFamilies"] = ["circuitBreaker"]
+    assert_invalid(emas_validator, fuse_doc)
+
+
+def test_peas_pins_protection_design_requirements(peas_validator, fuse_doc):
+    doc = {"inputs": {"designRequirements": {"name": "x", "deviceType": "mosfet"}},
+           "protection": fuse_doc["protection"]}
+    assert_invalid(peas_validator, doc)
+
+
+def test_peas_protection_seed_validates(peas_validator, fuse_doc):
+    assert_valid(peas_validator, {"inputs": fuse_doc["inputs"], "protection": {}})
+
+
+# ---------------------------------------------------------------------------
+# Circuit breakers stay switches: the IEC curve letter (decision D2, option A)
+# ---------------------------------------------------------------------------
+
+@pytest.mark.parametrize("letter", ["B", "C", "D", "K", "Z"])
+def test_breaker_curve_class_accepted(emas_validator, breaker_doc, letter):
+    breaker_doc["switch"]["manufacturerInfo"]["datasheetInfo"]["electrical"]["trip"]["curveClass"] = letter
+    assert_valid(emas_validator, breaker_doc)
+
+
+@pytest.mark.parametrize("letter", ["E", "c", "B-curve", ""])
+def test_breaker_curve_class_outside_iec_letters_rejected(emas_validator, breaker_doc, letter):
+    breaker_doc["switch"]["manufacturerInfo"]["datasheetInfo"]["electrical"]["trip"]["curveClass"] = letter
+    assert_invalid(emas_validator, breaker_doc)
+
+
+def test_breaker_is_not_a_protection_family(protection_validator, fuse_doc):
+    _di(fuse_doc)["part"]["family"] = "circuitBreaker"
+    assert_invalid(protection_validator, fuse_doc["protection"])
