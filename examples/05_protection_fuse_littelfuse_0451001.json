@@ -83,7 +83,9 @@
             }
           ],
           "speed": "veryFastActing",
-          "meltingI2t": 0.6029,
+          "meltingI2t": {
+            "nominal": 0.6029
+          },
           "meltingI2tTime": 0.008,
           "coldResistance": 0.078,
           "coldResistanceTestCurrent": 0.1,

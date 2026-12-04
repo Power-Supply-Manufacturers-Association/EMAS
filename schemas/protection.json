@@ -506,7 +506,11 @@
                     ]
                 },
                 "meltingI2t": {
-                    "description": "Nominal melting integral I^2t, in A^2*s.",
+                    "description": "Melting integral I^2*t, in A^2*s, as printed: nominal, minimum or maximum (Littelfuse 372 prints a minimum, 392 a maximum; a one-sided bound gives only that key).",
+                    "$ref": "https://psma.com/peas/utils.json#/$defs/dimensionWithTolerance"
+                },
+                "meltingI2tTestCurrentRatio": {
+                    "description": "Test current at which meltingI2t is stated, as a multiple of ratedCurrent ('10xIN' = 10), dimensionless. May be given with or without meltingI2tTime.",
                     "type": "number",
                     "exclusiveMinimum": 0
                 },
@@ -536,14 +540,12 @@
                     "exclusiveMinimum": 0
                 },
                 "voltageDrop": {
-                    "description": "Voltage drop across the fuse at rated current, in V.",
-                    "type": "number",
-                    "exclusiveMinimum": 0
+                    "description": "Voltage drop across the fuse at rated current, in V, as printed: nominal, minimum or maximum (Littelfuse 372 / 392 print '1.0xIN max.').",
+                    "$ref": "https://psma.com/peas/utils.json#/$defs/dimensionWithTolerance"
                 },
                 "powerDissipation": {
-                    "description": "Power dissipated at rated current, in W.",
-                    "type": "number",
-                    "minimum": 0
+                    "description": "Power dissipated at rated current, in W, as printed: nominal, minimum or maximum.",
+                    "$ref": "https://psma.com/peas/utils.json#/$defs/dimensionWithTolerance"
                 },
                 "openingTimes": {
                     "description": "Opening-time table; see openingTime.",
@@ -563,6 +565,9 @@
             ],
             "dependentRequired": {
                 "meltingI2tTime": [
+                    "meltingI2t"
+                ],
+                "meltingI2tTestCurrentRatio": [
                     "meltingI2t"
                 ],
                 "clearingI2tVoltage": [

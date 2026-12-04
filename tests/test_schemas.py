@@ -718,6 +718,35 @@ def test_melting_i2t_time_needs_the_i2t(emas_validator, fuse_doc):
     assert_invalid(emas_validator, fuse_doc)
 
 
+@pytest.mark.parametrize("i2t", [{"minimum": 77.3955}, {"maximum": 78.39}, {"nominal": 0.6029}])
+def test_melting_i2t_as_printed_bound_validates(emas_validator, fuse_doc, i2t):
+    """2026-12-05: Littelfuse 372 prints a minimum, 392 a maximum; either alone is a valid meltingI2t."""
+    e = _di(fuse_doc)["electrical"]
+    e["meltingI2t"] = i2t
+    e["meltingI2tTestCurrentRatio"] = 10
+    assert_valid(emas_validator, fuse_doc)
+
+
+@pytest.mark.parametrize("field", ["meltingI2t", "voltageDrop", "powerDissipation"])
+def test_fuse_bare_number_rejected(emas_validator, fuse_doc, field):
+    """2026-12-05: meltingI2t / voltageDrop / powerDissipation are dimensionWithTolerance, not bare numbers."""
+    _di(fuse_doc)["electrical"][field] = 0.08
+    assert_invalid(emas_validator, fuse_doc)
+
+
+@pytest.mark.parametrize("field", ["voltageDrop", "powerDissipation"])
+def test_fuse_voltage_drop_and_dissipation_as_max_validate(emas_validator, fuse_doc, field):
+    _di(fuse_doc)["electrical"][field] = {"maximum": 0.08}
+    assert_valid(emas_validator, fuse_doc)
+
+
+def test_melting_i2t_test_current_ratio_needs_the_i2t(emas_validator, fuse_doc):
+    e = _di(fuse_doc)["electrical"]
+    del e["meltingI2t"], e["meltingI2tTime"]
+    e["meltingI2tTestCurrentRatio"] = 10
+    assert_invalid(emas_validator, fuse_doc)
+
+
 def test_pulse_waveform_outside_peas_vocabulary_rejected(emas_validator, gdt_doc):
     _di(gdt_doc)["electrical"]["impulseDischargeCurrents"][0]["waveform"] = "1.2/50"
     assert_invalid(emas_validator, gdt_doc)

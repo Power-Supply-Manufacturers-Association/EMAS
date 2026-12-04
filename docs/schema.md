@@ -431,13 +431,27 @@ PEAS `datasheetInfoPartBase` (`partNumber` required, `series`, `case`, `descript
 | `speed` | — | IEC 60127 letters: `veryFastActing` (FF), `fastActing` (F), `mediumTimeLag` (M), `timeLag` (T), `veryTimeLag` (TT) |
 | `utilizationCategory` | — | IEC 60269: `gG`, `gL`, `gM`, `aM`, `gR`, `gS`, `aR`, `gPV`, `gBat` |
 | `ulClass` | — | UL 248: `CC`, `CD`, `CF`, `G`, `H`, `J`, `K1`, `K5`, `L`, `RK1`, `RK5`, `T` |
-| `meltingI2t` + `meltingI2tTime` | A²s, s | `meltingI2tTime` requires `meltingI2t` |
+| `meltingI2t` + `meltingI2tTime` + `meltingI2tTestCurrentRatio` | A²s, s, — | `meltingI2t` is a PEAS `dimensionWithTolerance` holding what the sheet prints: `nominal`, `minimum` or `maximum` (a one-sided bound gives only that key; a bare number is refused since 2026-12-05). The condition is a pre-arcing time (`meltingI2tTime`, '8 ms' = 0.008) and/or a test current as a multiple of `ratedCurrent` (`meltingI2tTestCurrentRatio`, '10×IN' = 10); each requires `meltingI2t`. See the 372 / 392 example below |
 | `clearingI2t` + `clearingI2tVoltage` | A²s, V | `clearingI2tVoltage` requires `clearingI2t` |
 | `coldResistance` + `coldResistanceTestCurrent` | Ω, A | the test current requires the resistance |
-| `voltageDrop` | V | At rated current |
-| `powerDissipation` | W | At rated current |
+| `voltageDrop` | V | At rated current; `dimensionWithTolerance` as printed (Littelfuse '1.0×IN max.' → `maximum`) |
+| `powerDissipation` | W | At rated current; `dimensionWithTolerance` as printed |
 | `openingTimes[]` | — | `openingTime` lines |
 | `indicating` | — | Blown-fuse indicator |
+
+Worked example: the two Littelfuse 3.15 A time-lag fuses print the melting integral under opposite bounds.
+372 TR5 (37213150001) heads its column "Melting Integral 10×IN min. (A²s)", 392 TE5 (39213150000) "Melting
+Integral 10×IN max. (A²s)"; both print "Voltage Drop 1.0×IN max. (mV)":
+
+```json
+"electrical": { "ratedCurrent": 3.15,
+  "meltingI2t": { "minimum": 77.3955 }, "meltingI2tTestCurrentRatio": 10,
+  "voltageDrop": { "maximum": 0.08 } }
+
+"electrical": { "ratedCurrent": 3.15,
+  "meltingI2t": { "maximum": 78.39 }, "meltingI2tTestCurrentRatio": 10,
+  "voltageDrop": { "maximum": 0.08 } }
+```
 
 ### resettableFuseElectrical (PPTC)
 
