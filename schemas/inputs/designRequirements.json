@@ -39,16 +39,7 @@
                 },
                 "loadType": {
                     "description": "Character of the load being switched. A contact rating is only comparable within one load type.",
-                    "type": "string",
-                    "enum": [
-                        "resistive",
-                        "inductive",
-                        "motor",
-                        "lamp",
-                        "capacitive",
-                        "pilotDuty",
-                        "dryCircuit"
-                    ]
+                    "$ref": "https://psma.com/emas/utils.json#/$defs/loadType"
                 },
                 "minimumElectricalLife": {
                     "description": "Minimum required switching operations under load, dimensionless.",
@@ -113,11 +104,7 @@
                         },
                         "actuationMode": {
                             "description": "Required latching behaviour.",
-                            "type": "string",
-                            "enum": [
-                                "monostable",
-                                "bistable"
-                            ]
+                            "$ref": "https://psma.com/emas/relay.json#/$defs/actuationMode"
                         },
                         "role": {
                             "description": "Relay role in the converter.",

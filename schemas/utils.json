@@ -67,6 +67,20 @@
                 "poles"
             ]
         },
+        "loadType": {
+            "title": "loadType",
+            "description": "Character of the load a contact switches. Inductive and motor loads derate a contact hard, so a rating is only comparable within one load type.",
+            "type": "string",
+            "enum": [
+                "resistive",
+                "inductive",
+                "motor",
+                "lamp",
+                "capacitive",
+                "pilotDuty",
+                "dryCircuit"
+            ]
+        },
         "contactRating": {
             "title": "contactRating",
             "description": "One line of a graded contact-rating table. Real electromechanical parts publish several: '10 A at 250 VAC resistive, 5 A at 30 VDC'. Each entry is a complete, self-contained rating; the headline `ratedCurrent`/`ratedVoltage` on the contact set is the one a selection tool should use when it has no load information.",
@@ -88,16 +102,7 @@
                 },
                 "loadType": {
                     "description": "Load character the rating is stated for. Inductive and motor loads derate a contact hard, so a rating is only comparable within one load type.",
-                    "type": "string",
-                    "enum": [
-                        "resistive",
-                        "inductive",
-                        "motor",
-                        "lamp",
-                        "capacitive",
-                        "pilotDuty",
-                        "dryCircuit"
-                    ]
+                    "$ref": "#/$defs/loadType"
                 },
                 "operations": {
                     "description": "Rated number of switching operations at this load, dimensionless.",

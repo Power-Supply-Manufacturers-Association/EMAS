@@ -851,3 +851,38 @@ def test_breaker_curve_class_outside_iec_letters_rejected(emas_validator, breake
 def test_breaker_is_not_a_protection_family(protection_validator, fuse_doc):
     _di(fuse_doc)["part"]["family"] = "circuitBreaker"
     assert_invalid(protection_validator, fuse_doc["protection"])
+
+
+# ---------------------------------------------------------------------------
+# Closed outputs, schemaVersion, one coil release voltage
+# ---------------------------------------------------------------------------
+
+def test_outputs_unknown_block_rejected(emas_validator, relay_doc):
+    assert relay_doc["outputs"], "the example must carry an output"
+    relay_doc["outputs"][0]["contactLosses"] = {}
+    assert_invalid(emas_validator, relay_doc)
+
+
+def test_schema_version_accepted_and_checked(emas_validator, relay_doc):
+    relay_doc["schemaVersion"] = "1.0.0"
+    assert_valid(emas_validator, relay_doc)
+    relay_doc["schemaVersion"] = "one"
+    assert_invalid(emas_validator, relay_doc)
+
+
+def test_must_release_voltage_is_gone(emas_validator, relay_doc):
+    coil = _di_relay(relay_doc)["electrical"]["input"]
+    coil["dropoutVoltage"] = 1.2
+    assert_valid(emas_validator, relay_doc)
+    coil["mustReleaseVoltage"] = 1.2
+    assert_invalid(emas_validator, relay_doc)
+
+
+@pytest.mark.parametrize("key,bad", [("loadType", "resistor"), ("actuationMode", "latching")])
+def test_requirement_enums_still_closed(emas_validator, relay_doc, key, bad):
+    relay_doc["inputs"]["designRequirements"][key] = bad
+    assert_invalid(emas_validator, relay_doc)
+
+
+def _di_relay(doc):
+    return doc["relay"]["manufacturerInfo"]["datasheetInfo"]

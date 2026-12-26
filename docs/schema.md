@@ -88,7 +88,7 @@ carries **zero** values for them today. A consumer must not assume they are pres
 librarian pass that fills them is the obvious next piece of work:
 
 - **Relay:** `coilResistance`, `coilCurrent`, `pickupVoltage`, `dropoutVoltage`,
-  `mustReleaseVoltage`, `maximumContinuousVoltage`, `suppressionDiode`, `operateTime`,
+  `maximumContinuousVoltage`, `suppressionDiode`, `operateTime`,
   `releaseTime`, `contacts.electricalLife`, `contacts.mechanicalLife`,
   `contacts.contactResistance`, and the whole `isolation` block.
 - **Switch:** `actuationForce`, `actuationTravel`, `actuationTorque`, `detented`,
@@ -111,6 +111,7 @@ on the component itself.
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
+| `schemaVersion` | PEAS `schemaVersion` | No | Release of the EMAS schemas the document conforms to (SemVer) |
 | `inputs` | [inputs](#inputs-inputsjson) | Yes | Design requirements and operating points |
 | `relay` | [relay](#relayjson) | Exactly one of the three | Relay component data |
 | `switch` | [switch](#switchjson) | Exactly one of the three | Switch (or circuit breaker) component data |
@@ -276,7 +277,7 @@ The single most important union in EMAS. Two branches, each pinning `inputType` 
 | `coilResistance` (Ω), `coilPower` (W), `coilCurrent` (A) | `controlCurrent` (A) |
 | `coilCount` (2 for a dual-coil latching relay) | `turnOnVoltage`, `turnOffVoltage` (V) |
 | `polarized`, `suppressionDiode` (boolean) | `zeroCrossSwitching` (boolean) |
-| `pickupVoltage`, `dropoutVoltage`, `mustReleaseVoltage`, `maximumContinuousVoltage` (V) | |
+| `pickupVoltage`, `dropoutVoltage`, `maximumContinuousVoltage` (V) | |
 
 A solid-state relay's input is **not** a coil, and the schema must not let it be described
 as one. Because both branches pin the discriminator, an input can never be ambiguous and
@@ -577,7 +578,8 @@ and the part side cannot drift apart.
 
 ## outputs (outputs.json)
 
-Every block is independently optional and carries the PEAS `outputBase` `{origin,
+The object is closed (`additionalProperties: false`): an unknown block name is rejected. Every block is
+independently optional and carries the PEAS `outputBase` `{origin,
 methodUsed}` provenance shell, sealed with `unevaluatedProperties: false`.
 
 | Block | Fields |

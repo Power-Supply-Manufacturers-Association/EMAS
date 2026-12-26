@@ -3,8 +3,9 @@
     "$id": "https://psma.com/emas/outputs.json",
     "$comment": "SPDX-License-Identifier: MIT",
     "title": "outputs",
-    "description": "Outputs computed for one operating point of an electromechanical component. Each named block is independently optional; every block carries the PEAS outputBase {origin, methodUsed} provenance shell, sealed with top-level unevaluatedProperties:false. The top-level EMAS document holds an array of these -- outputs[i] aligns positionally with inputs.operatingPoints[i].",
+    "description": "Outputs computed for one operating point of an electromechanical component. Closed: an unknown block name is rejected. Each named block is independently optional; every block carries the PEAS outputBase {origin, methodUsed} provenance shell, sealed with top-level unevaluatedProperties:false. The top-level EMAS document holds an array of these -- outputs[i] aligns positionally with inputs.operatingPoints[i].",
     "type": "object",
+    "additionalProperties": false,
     "properties": {
         "contactLoss": {
             "description": "Conduction loss in the closed contacts under the operating point's current.",
