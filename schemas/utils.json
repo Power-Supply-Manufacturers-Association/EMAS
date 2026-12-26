@@ -5,6 +5,26 @@
     "title": "EMAS utils",
     "description": "Shared sub-schemas reused by both EMAS members (relay, switch). A relay and a switch are the same device on the load side -- a set of mechanically actuated contacts -- and differ only in what moves them (a driven coil or opto input versus a human or mechanical actuator). Everything on the load side therefore lives here and is $ref-ed by both; the `part` block stays per-member because the technology enums are disjoint and are what discriminates the two.",
     "$defs": {
+        "manufacturerInfoBase": {
+            "title": "emasManufacturerInfoBase",
+            "description": "PEAS manufacturerInfo without two of its keys: `provenance`, because the trail of a record is datasheetInfo.provenance, and `series`, because the series is part.series. Open base: each member composes it with its own datasheetInfo by allOf and seals the result once with unevaluatedProperties:false.",
+            "allOf": [
+                {
+                    "$ref": "https://psma.com/peas/utils.json#/$defs/manufacturerInfo"
+                },
+                {
+                    "type": "object",
+                    "properties": {
+                        "provenance": {
+                            "not": {}
+                        },
+                        "series": {
+                            "not": {}
+                        }
+                    }
+                }
+            ]
+        },
         "currentType": {
             "title": "currentType",
             "description": "Whether a rating is stated for direct current, alternating current, or holds for both.",
@@ -295,27 +315,9 @@
                 "hermeticallySealed"
             ]
         },
-        "thermalBase": {
-            "title": "emasThermalBase",
-            "description": "Open thermal base -- extends the PEAS datasheetInfoThermal mixin with the storage range. Deliberately NOT sealed: each member seals its own `thermal` with top-level unevaluatedProperties:false, which a nested additionalProperties:false would make impossible.",
-            "allOf": [
-                {
-                    "$ref": "https://psma.com/peas/utils.json#/$defs/datasheetInfoThermal"
-                },
-                {
-                    "type": "object",
-                    "properties": {
-                        "storageTemperature": {
-                            "description": "Storage temperature range, in Celsius.",
-                            "$ref": "https://psma.com/peas/utils.json#/$defs/dimensionWithTolerance"
-                        }
-                    }
-                }
-            ]
-        },
         "mechanicalBase": {
             "title": "emasMechanicalBase",
-            "description": "Open mechanical base -- extends the PEAS datasheetInfoMechanical mixin with the packaging fields both members share. Deliberately NOT sealed, for the same reason as thermalBase: switch.json adds the actuator block on top of this and seals the composed object once, at the top, with unevaluatedProperties:false.",
+            "description": "Open mechanical base -- extends the PEAS datasheetInfoMechanical mixin with the packaging fields both members share. Deliberately NOT sealed: switch.json adds the actuator block on top of this and seals the composed object once, at the top, with unevaluatedProperties:false.",
             "allOf": [
                 {
                     "$ref": "https://psma.com/peas/utils.json#/$defs/datasheetInfoMechanical"
@@ -348,14 +350,6 @@
                             "description": "Total number of terminals, dimensionless.",
                             "type": "integer",
                             "minimum": 2
-                        },
-                        "pinout": {
-                            "description": "Per-terminal function map (shared PEAS type).",
-                            "$ref": "https://psma.com/peas/utils.json#/$defs/pinout"
-                        },
-                        "landPattern": {
-                            "description": "Manufacturer-recommended PCB land pattern (shared PEAS type).",
-                            "$ref": "https://psma.com/peas/utils.json#/$defs/landPattern"
                         }
                     }
                 }

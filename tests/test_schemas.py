@@ -886,3 +886,53 @@ def test_requirement_enums_still_closed(emas_validator, relay_doc, key, bad):
 
 def _di_relay(doc):
     return doc["relay"]["manufacturerInfo"]["datasheetInfo"]
+
+
+# ---------------------------------------------------------------------------
+# Shared PEAS bases: their keys are accepted, unknown and forbidden keys are not
+# ---------------------------------------------------------------------------
+
+_MEMBER_PART = {
+    "relay": {"partNumber": "X1", "technology": "reed"},
+    "switch": {"partNumber": "X1", "technology": "toggle"},
+    "protection": {"partNumber": "X1", "family": "fuse"},
+}
+_RANGE = {"minimum": -40, "maximum": 85}
+
+
+def _member(schemas, registry, member):
+    validator = Draft202012Validator({"$ref": f"https://psma.com/emas/{member}.json"}, registry=registry)
+    ds = {"part": dict(_MEMBER_PART[member])}
+    if member == "protection":
+        ds["electrical"] = {"ratedCurrent": 1.0, "ratedVoltageAc": 250.0}
+    return validator, {"manufacturerInfo": {"name": "Maker", "datasheetInfo": ds}}
+
+
+@pytest.mark.parametrize("member", sorted(_MEMBER_PART))
+def test_shared_bases_accept_their_keys(schemas, registry, member):
+    validator, doc = _member(schemas, registry, member)
+    assert_valid(validator, doc)
+    doc["manufacturerInfo"].update(reference="X1", family="F", status="production", spiceModel={})
+    ds = doc["manufacturerInfo"]["datasheetInfo"]
+    ds["part"]["aecQualification"] = {"standard": "Q200", "grade": 1}
+    ds["thermal"] = {"operatingTemperature": _RANGE, "storageTemperature": _RANGE}
+    ds["mechanical"] = {"length": {"nominal": 0.01}, "case": "PCB"}
+    assert_valid(validator, doc)
+
+
+@pytest.mark.parametrize("member", sorted(_MEMBER_PART))
+@pytest.mark.parametrize("path,key,value", [
+    ((), "notAKey", 1), ((), "series", "S"), ((), "provenance", [{"source": "datasheet"}]),
+    (("datasheetInfo", "part"), "notAKey", 1),
+    (("datasheetInfo", "part"), "aecQualification", {"grade": 1}),
+    (("datasheetInfo", "thermal"), "notAKey", 1),
+    (("datasheetInfo", "mechanical"), "notAKey", 1),
+])
+def test_shared_bases_reject_other_keys(schemas, registry, member, path, key, value):
+    validator, doc = _member(schemas, registry, member)
+    target = doc["manufacturerInfo"]
+    for step in path:
+        target = target.setdefault(step, {})
+    assert_valid(validator, doc)
+    target[key] = value
+    assert_invalid(validator, doc)

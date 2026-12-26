@@ -39,7 +39,7 @@ a component of a power path. See ABT #1141 §5 for the full reasoning.
 overcurrent, an overvoltage or an overtemperature rather than on command: fuses, resettable PPTC fuses, gas
 discharge tubes, spark gaps, surge protective devices, fuse holders and thermal cut-offs. It does not reuse
 the contact model (most of these parts have no contacts). It lives in EMAS rather than a new repo because it
-sits next to its closest relative, the circuit breaker, and reuses EMAS `currentType`, `thermalBase` and
+sits next to its closest relative, the circuit breaker, and reuses EMAS `currentType` and
 `mechanicalBase`. Breakers themselves stay a `switch` technology: one part kind, one home. See
 [protection.json](#protectionjson).
 
@@ -204,17 +204,21 @@ inexpressible for one part in ten. `form` is still the field to populate first.
 `sealing`, weakest to strongest: `unsealed`, `dustProtected`, `processSealed`,
 `splashProof`, `environmentallySealed`, `hermeticallySealed`.
 
-### thermalBase, mechanicalBase
+### manufacturerInfoBase, mechanicalBase
 
-Open bases that extend the PEAS `datasheetInfoThermal` / `datasheetInfoMechanical` mixins.
-They are deliberately **not** sealed: each member seals its own composed `thermal` /
+Open bases that extend the PEAS `manufacturerInfo` / `datasheetInfoMechanical` mixins.
+They are deliberately **not** sealed: each member seals its own composed `manufacturerInfo` /
 `mechanical` once, at the top, with `unevaluatedProperties: false`. A nested
 `additionalProperties: false` in the base would make the members' extensions impossible —
 this is the sanctioned composition idiom and the reason it is written this way.
 
 `mechanicalBase` adds `case`, `mountingType[]`, `sealing`, `terminalPitch` (m),
-`terminalCount`, and the shared PEAS `pinout` / `landPattern` to the mixin's `length`,
-`width`, `height`, `diameter`, `weight`, `shapeType`, `assemblyType`.
+and `terminalCount` to the mixin's `length`, `width`, `height`, `diameter`, `weight`, `shapeType`,
+`assemblyType`, `pinout` and `landPattern`.
+
+`manufacturerInfoBase` takes every PEAS `manufacturerInfo` field except `series` (its home is
+`part.series`) and `provenance` (its home is `datasheetInfo.provenance`). `thermal` is the PEAS
+`datasheetInfoThermal`, sealed by each member.
 
 ---
 
@@ -241,14 +245,14 @@ electrical would reject real, correctly-imported parts.
 |---|---|---|
 | `part` | Yes | [relay.part](#relaypart) |
 | `electrical` | No | `input`, `contacts`, `isolation`, `operateTime` (s), `releaseTime` (s) |
-| `thermal` | No | PEAS mixin + `storageTemperature` |
+| `thermal` | No | PEAS `datasheetInfoThermal` (`operatingTemperature`, `storageTemperature`) |
 | `mechanical` | No | shared base + `manualTestButton`, `statusIndicator` |
 | `provenance` | No | PEAS `provenance` |
 
 ### relay.part
 
 Extends the PEAS `datasheetInfoPartBase` mixin (`partNumber` required, plus `series`,
-`case`, `description`), sealed with top-level `unevaluatedProperties: false`.
+`case`, `description`, `aecQualification`), sealed with top-level `unevaluatedProperties: false`.
 
 | Field | Required | Values |
 |---|---|---|
@@ -401,7 +405,7 @@ requires `electrical`**, and that block requires the family's headline rating:
 SPDs require nothing because the vendor rows sampled (Eaton panel SPDs, Bourns Ethernet SPDs) state a surge
 current or a class but rarely U_c, and requiring it would reject real parts.
 
-`thermal` and `mechanical` are the EMAS `thermalBase` / `mechanicalBase`, sealed. `provenance` is PEAS
+`thermal` is the PEAS `datasheetInfoThermal` and `mechanical` the EMAS `mechanicalBase`, both sealed. `provenance` is PEAS
 `provenance`.
 
 ### protection.part
