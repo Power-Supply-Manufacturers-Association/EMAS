@@ -1,0 +1,131 @@
+{
+  "inputs": {
+    "operatingPoints": [
+      {
+        "name": "USB 2.0 data line, 3.3 V signalling (illustrative design point)",
+        "conditions": {
+          "ambientTemperature": 25
+        },
+        "excitationsPerPort": [
+          {
+            "port": "line",
+            "excitation": {
+              "frequency": 0,
+              "voltage": {
+                "processed": {
+                  "label": "custom",
+                  "offset": 3.3,
+                  "peak": 3.3
+                }
+              },
+              "current": {
+                "processed": {
+                  "label": "custom",
+                  "offset": 0,
+                  "peak": 0
+                }
+              }
+            }
+          }
+        ]
+      }
+    ],
+    "designRequirements": {
+      "name": "High-speed data-line ESD protection, line-to-ground",
+      "deviceType": "protection",
+      "allowedFamilies": [
+        "esdSuppressor"
+      ],
+      "circuitVoltage": 3.3,
+      "circuitVoltageType": "dc",
+      "role": "dataLineProtection"
+    }
+  },
+  "protection": {
+    "manufacturerInfo": {
+      "name": "NIC Components",
+      "reference": "NXED0402S15X501TRF",
+      "family": "NXED",
+      "description": "Surface-mount polymer ESD suppressor, 0402, 0.05 pF, 15 V rated",
+      "datasheetUrl": "https://www.niccomp.com/wp-content/uploads/catalog/nxed.pdf",
+      "datasheetInfo": {
+        "part": {
+          "partNumber": "NXED0402S15X501TRF",
+          "series": "NXED",
+          "case": "0402",
+          "family": "esdSuppressor",
+          "formFactor": "surfaceMount",
+          "application": "dataLine",
+          "description": "Surface Mount ESD Suppressor, NXED Series"
+        },
+        "electrical": {
+          "ratedVoltage": 15,
+          "capacitance": {
+            "nominal": 5e-14,
+            "minimum": 0,
+            "maximum": 1e-13
+          },
+          "capacitanceTestFrequency": 1000000.0,
+          "capacitanceTestVoltage": 1,
+          "triggerVoltage": {
+            "nominal": 350,
+            "maximum": 500
+          },
+          "triggerVoltageTest": {
+            "standard": "IEC 61000-4-2",
+            "dischargeMode": "contact",
+            "testVoltage": 8000
+          },
+          "clampingVoltage": {
+            "maximum": 100
+          },
+          "clampingVoltageTime": 2e-08,
+          "clampingVoltageTest": {
+            "standard": "IEC 61000-4-2",
+            "dischargeMode": "contact",
+            "testVoltage": 8000
+          },
+          "leakageCurrent": {
+            "maximum": 1e-06
+          },
+          "leakageCurrentVoltage": 15,
+          "esdLevel": 4
+        },
+        "thermal": {
+          "operatingTemperature": {
+            "minimum": -55,
+            "maximum": 125
+          }
+        },
+        "mechanical": {
+          "length": {
+            "nominal": 0.001,
+            "minimum": 0.00095,
+            "maximum": 0.00105
+          },
+          "width": {
+            "nominal": 0.0005,
+            "minimum": 0.00045,
+            "maximum": 0.00055
+          },
+          "height": {
+            "nominal": 0.00038,
+            "minimum": 0.00033,
+            "maximum": 0.00043
+          }
+        },
+        "provenance": [
+          {
+            "source": "manufacturerDatasheet",
+            "verification": "valuesReadFromSource",
+            "verificationDate": "2026-12-28",
+            "sourceName": "NIC Components NXED Series datasheet (catalogue pages 68-69)",
+            "sourceUrl": "https://www.niccomp.com/wp-content/uploads/catalog/nxed.pdf",
+            "retrievedDate": "2026-12-28"
+          }
+        ]
+      }
+    }
+  },
+  "outputs": []
+}

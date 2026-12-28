@@ -37,7 +37,7 @@ a component of a power path. See ABT #1141 §5 for the full reasoning.
 
 **`protection` is the third member (2026-10-18).** It holds the parts that open or divert a circuit on an
 overcurrent, an overvoltage or an overtemperature rather than on command: fuses, resettable PPTC fuses, gas
-discharge tubes, spark gaps, surge protective devices, fuse holders and thermal cut-offs. It does not reuse
+discharge tubes, spark gaps, polymer ESD suppressors, surge protective devices, fuse holders and thermal cut-offs. It does not reuse
 the contact model (most of these parts have no contacts). It lives in EMAS rather than a new repo because it
 sits next to its closest relative, the circuit breaker, and reuses EMAS `currentType` and
 `mechanicalBase`. Breakers themselves stay a `switch` technology: one part kind, one home. See
@@ -382,8 +382,8 @@ overtemperature, or a holder that carries a replaceable fuse link. Top-level fie
 `distributorsInfo`, the same shell as relay and switch. `{}` is the pre-sourcing seed.
 
 **Not in this member:** circuit breakers (`switch`, technology `circuitBreaker`); fuse switch-disconnectors such as
-Littelfuse POWR-SWITCH (a switch that carries a fuse link, so `switch`); varistors (RAS); TVS/ESD diodes and
-thyristor surge protectors (SAS); ceramic PTC thermistors (RAS thermistor); eFuses (CTAS).
+Littelfuse POWR-SWITCH (a switch that carries a fuse link, so `switch`); varistors, including multilayer chip varistors sold for ESD (RAS); TVS/ESD diodes and
+thyristor surge protectors (SAS), while a polymer or gap-type ESD suppressor with no junction is `esdSuppressor` here; ceramic PTC thermistors (RAS thermistor); eFuses (CTAS).
 
 ### protection.datasheetInfo — a closed oneOf over `part.family`
 
@@ -398,6 +398,7 @@ requires `electrical`**, and that block requires the family's headline rating:
 | `resettableFuse` (PPTC) | `resettableFuseElectrical` | `holdCurrent` | surfaceMount, throughHoleRadial, throughHoleAxial, strap |
 | `gasDischargeTube` | `sparkoverElectrical` | `dcSparkoverVoltage` | surfaceMount, throughHoleRadial, throughHoleAxial, leadless |
 | `sparkGap` | `sparkoverElectrical` | `dcSparkoverVoltage` | surfaceMount, throughHoleRadial, throughHoleAxial, leadless |
+| `esdSuppressor` | `esdSuppressorElectrical` | `ratedVoltage` | surfaceMount |
 | `surgeProtectiveDevice` | `surgeProtectiveDeviceElectrical` | nothing (`electrical` itself optional) | dinRailModule, pluggableModule, pcbModule, panelMount, inlineModule, throughHoleRadial |
 | `fuseHolder` | `fuseHolderElectrical` | `fuseLink`, `ratedCurrent` | surfaceMount, throughHole, panelMount, inlineModule, dinRailModule, boltOn |
 | `thermalCutoff` | `thermalCutoffElectrical` | `ratedFunctioningTemperature` | throughHoleAxial, throughHoleRadial, surfaceMount, boltOn |
@@ -414,7 +415,7 @@ PEAS `datasheetInfoPartBase` (`partNumber` required, `series`, `case`, `descript
 
 | Field | Description |
 |---|---|
-| `family` | **Required.** `fuse`, `resettableFuse`, `gasDischargeTube`, `sparkGap`, `surgeProtectiveDevice`, `fuseHolder`, `thermalCutoff` |
+| `family` | **Required.** `fuse`, `resettableFuse`, `gasDischargeTube`, `sparkGap`, `esdSuppressor`, `surgeProtectiveDevice`, `fuseHolder`, `thermalCutoff` |
 | `formFactor` | Union of every family's forms (narrowed per branch, table above). `throughHole` is a board part with pins through the board whose body is neither radial nor axial (PCB fuse holders, clips) |
 | `application` | `generalPurpose`, `semiconductorProtection`, `photovoltaic`, `automotive`, `telecom`, `battery`, `mediumVoltage`, `acPower`, `dcPower`, `dataLine`, `coaxial` |
 
@@ -474,6 +475,54 @@ ambient the ratings are stated at). Closed.
 `glowArcTransitionCurrent` (A), `dcHoldoverVoltage` (V), `impulseTransverseDelay` (s), `failSafe`
 (`none`/`failShort`/`failOpen`).
 
+### esdSuppressorElectrical (esdSuppressor)
+
+A polymer (voltage-variable) or thin-film ESD suppressor for data lines: conductive particles in a resin, or a
+micro gap, between two electrodes (NIC NXED, Littelfuse PulseGuard). It is an open circuit of sub-picofarad
+capacitance at its rated voltage, triggers under an IEC 61000-4-2 discharge and clamps it. It is rated by that
+discharge, not by a surge current, so it has no varistor voltage and no 8/20 rating. Semiconductor ESD diodes stay
+in SAS diode, multilayer varistors in RAS varistor. `part.formFactor` is `surfaceMount` only.
+
+Every measured value carries its condition beside it; a condition field requires its value (`dependentRequired`).
+Value fields marked *dwt* are a PEAS `dimensionWithTolerance` holding what the sheet prints (typ in `nominal`,
+min / max in `minimum` / `maximum`; a max-only value is `{"maximum": x}`).
+
+| Field | Unit | Description |
+|---|---|---|
+| `ratedVoltage` | V | **Required.** Rated (working) DC voltage, the largest continuous off-state voltage. Counterpart of SAS diode `standoffVoltage` |
+| `capacitance` | F, *dwt* | Off-state capacitance |
+| `capacitanceTestFrequency` | Hz | Test frequency of `capacitance` (same name as `sparkoverElectrical`) |
+| `capacitanceTestVoltage` | V RMS | Test-signal amplitude of `capacitance` |
+| `triggerVoltage` | V, *dwt* | Trigger voltage: peak across the part before it turns on (NIC calls it "Peak Voltage") |
+| `triggerVoltageTest` | — | `esdDischargeTest` the trigger voltage is measured under |
+| `clampingVoltage` | V, *dwt* | Voltage after triggering (same quantity as SAS diode `clampingVoltage`, under an ESD discharge) |
+| `clampingVoltageTime` | s | Time after the start of the discharge at which the clamp is read |
+| `clampingVoltageTest` | — | `esdDischargeTest` the clamping voltage is measured under |
+| `leakageCurrent` | A, *dwt* | Off-state leakage current |
+| `leakageCurrentVoltage` | V | DC voltage of the leakage measurement |
+| `esdVoltageContact` / `esdVoltageAir` | V | IEC 61000-4-2 withstand ratings, as SAS diode |
+| `esdLevel` | — | IEC 61000-4-2 level the sheet says the part meets, integer 1–4. Never inferred from a voltage |
+
+**`esdDischargeTest`** (closed, all required): `standard` (`IEC 61000-4-2`), `dischargeMode` (`contact` / `air`),
+`testVoltage` (V, generator charge voltage: "8 kV contact" = 8000). It is not a PEAS `surgeWaveform`: that
+vocabulary deliberately excludes IEC 61000-4-2 discharges.
+
+Worked example, NIC NXED0402S15X501TRF ("0.05 ± 0.05 pF" at 1 MHz / 1 Vrms; "500 V max. (350 V typ.)" peak
+voltage and "100 V max." clamping voltage at 20 ns, both at IEC 61000-4-2 8 kV contact; "1 µA" at 15 Vdc;
+rated 15 V; IEC 61000-4-2 level 4):
+
+```json
+"electrical": { "ratedVoltage": 15,
+  "capacitance": { "nominal": 5e-14, "minimum": 0, "maximum": 1e-13 },
+  "capacitanceTestFrequency": 1e6, "capacitanceTestVoltage": 1,
+  "triggerVoltage": { "nominal": 350, "maximum": 500 },
+  "triggerVoltageTest": { "standard": "IEC 61000-4-2", "dischargeMode": "contact", "testVoltage": 8000 },
+  "clampingVoltage": { "maximum": 100 }, "clampingVoltageTime": 2e-8,
+  "clampingVoltageTest": { "standard": "IEC 61000-4-2", "dischargeMode": "contact", "testVoltage": 8000 },
+  "leakageCurrent": { "maximum": 1e-6 }, "leakageCurrentVoltage": 15,
+  "esdLevel": 4 }
+```
+
 ### surgeProtectiveDeviceElectrical
 
 `iecTestClass` (`I`, `II`, `III`, `I+II`), `ulType` (`1`–`4`), `maximumContinuousOperatingVoltage` (U_c, V) +
@@ -532,6 +581,7 @@ Example: `examples/09_protection_thermal_cutoff_multicomp_mp001618.json` (Multic
 | `07_protection_gdt_bourns_2038_15_sm.json` | Bourns 2038-15-SM, 3-electrode SMD GDT 150 V, including "200 A, 10/700 µs, 500 operations" | Bourns 2038 datasheet REV. Q 10/26 |
 | `08_protection_fuse_holder_schurter_ogn.json` | Schurter OGN 0031.8201, 5 × 20 mm THT holder | Schurter OGN datasheet 01.09.2025 |
 | `09_protection_thermal_cutoff_multicomp_mp001618.json` | Multicomp Pro MP001618, 73 °C 15 A thermal fuse | Multicomp Pro BTT datasheet V1.0 16/12/19 |
+| `10_protection_esd_suppressor_nic_nxed0402s15x501trf.json` | NIC NXED0402S15X501TRF, 0402 polymer ESD suppressor, 0.05 pF, 15 V | NIC NXED Series datasheet (catalogue pp. 68–69) |
 
 The `inputs` of each example are labelled illustrative design points; only the `protection` body is part data.
 

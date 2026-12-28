@@ -3,7 +3,7 @@
     "$id": "https://psma.com/emas/protection.json",
     "$comment": "SPDX-License-Identifier: MIT",
     "title": "protection",
-    "description": "Circuit-protection component data: passive and electromechanical parts whose job is to open or divert a circuit under an overcurrent, an overvoltage or an overtemperature, rather than to switch it on command, plus the holders that carry replaceable fuse links. The presence of the 'protection' field at the top level of an EMAS (or PEAS) document discriminates the device kind -- there is no deviceType property. Inside the kind, `part.family` is a pinned discriminator over a closed oneOf: fuse, resettableFuse (PPTC), gasDischargeTube, sparkGap, surgeProtectiveDevice, fuseHolder and thermalCutoff. Once a part is sourced, every family except surgeProtectiveDevice must state its headline rating (see each electrical block). Circuit breakers are NOT a family here: they live in switch.json as technology 'circuitBreaker' (a switch with a trip release, whose IEC curve letter is trip.curveClass), and one part kind has one home. Fuse switch-disconnectors (a switch that carries a fuse link, e.g. Littelfuse POWR-SWITCH) are switches too, not fuse holders. Varistors stay in RAS, TVS/ESD diodes in SAS diode, thyristor surge protectors (TSPD/TISP) in SAS, ceramic PTC thermistors in RAS thermistor. Ratings are SI (A, V, Ohm, F, s, A^2*s, V/s, W); temperatures are in Celsius, as in every PEAS thermal block.",
+    "description": "Circuit-protection component data: passive and electromechanical parts whose job is to open or divert a circuit under an overcurrent, an overvoltage or an overtemperature, rather than to switch it on command, plus the holders that carry replaceable fuse links. The presence of the 'protection' field at the top level of an EMAS (or PEAS) document discriminates the device kind -- there is no deviceType property. Inside the kind, `part.family` is a pinned discriminator over a closed oneOf: fuse, resettableFuse (PPTC), gasDischargeTube, sparkGap, esdSuppressor, surgeProtectiveDevice, fuseHolder and thermalCutoff. Once a part is sourced, every family except surgeProtectiveDevice must state its headline rating (see each electrical block). Circuit breakers are NOT a family here: they live in switch.json as technology 'circuitBreaker' (a switch with a trip release, whose IEC curve letter is trip.curveClass), and one part kind has one home. Fuse switch-disconnectors (a switch that carries a fuse link, e.g. Littelfuse POWR-SWITCH) are switches too, not fuse holders. Varistors (including multilayer chip varistors sold for ESD) stay in RAS, TVS/ESD diodes in SAS diode (a semiconductor junction; a polymer or gap-type ESD suppressor with no junction is the esdSuppressor family here), thyristor surge protectors (TSPD/TISP) in SAS, ceramic PTC thermistors in RAS thermistor. Ratings are SI (A, V, Ohm, F, s, A^2*s, V/s, W); temperatures are in Celsius, as in every PEAS thermal block.",
     "type": "object",
     "additionalProperties": false,
     "properties": {
@@ -50,13 +50,14 @@
     "$defs": {
         "family": {
             "title": "protectionFamily",
-            "description": "The protection family -- what physical mechanism protects. 'fuse': a one-shot fusible element that melts on overcurrent (cartridge, SMD chip, blade, industrial gG/aR links). 'resettableFuse': a polymeric positive-temperature-coefficient device (PPTC, 'polyfuse', 'PolySwitch', 'Multifuse') that trips to a high-resistance state on overcurrent and resets when the fault is removed -- NOT a ceramic PTC thermistor, which is RAS thermistor. 'gasDischargeTube': a sealed gas-filled arrester (GDT) that sparks over above its DC breakdown and crowbars the line. 'sparkGap': an open or encapsulated air/printed spark gap with no fill gas. 'surgeProtectiveDevice': an assembled SPD module (IEC 61643-11 / UL 1449) built from one or more protective elements and rated as a whole. 'fuseHolder': a holder, clip pair, block or carrier that accepts a replaceable fuse link and is rated as a holder (IEC 60127-6 / UL 4248); it contains no fusible element. 'thermalCutoff': a thermal cut-off / thermal fuse (TCO, IEC 60691 / UL 60691) that opens on OVERTEMPERATURE at its rated functioning temperature, whatever the current -- an organic-pellet, fusible-alloy or bimetal device.",
+            "description": "The protection family -- what physical mechanism protects. 'fuse': a one-shot fusible element that melts on overcurrent (cartridge, SMD chip, blade, industrial gG/aR links). 'resettableFuse': a polymeric positive-temperature-coefficient device (PPTC, 'polyfuse', 'PolySwitch', 'Multifuse') that trips to a high-resistance state on overcurrent and resets when the fault is removed -- NOT a ceramic PTC thermistor, which is RAS thermistor. 'gasDischargeTube': a sealed gas-filled arrester (GDT) that sparks over above its DC breakdown and crowbars the line. 'sparkGap': an open or encapsulated air/printed spark gap with no fill gas. 'esdSuppressor': a polymer (voltage-variable) or thin-film ESD suppressor for data lines -- a composite of conductive particles in a resin, or a micro gap, between two electrodes (NIC NXED, Littelfuse PulseGuard) -- that is an open circuit of sub-picofarad capacitance at its rated voltage, triggers under an IEC 61000-4-2 discharge and clamps it; it is rated by that discharge, not by a surge current. NOT a semiconductor ESD diode (SAS diode) and NOT a multilayer varistor (RAS varistor). 'surgeProtectiveDevice': an assembled SPD module (IEC 61643-11 / UL 1449) built from one or more protective elements and rated as a whole. 'fuseHolder': a holder, clip pair, block or carrier that accepts a replaceable fuse link and is rated as a holder (IEC 60127-6 / UL 4248); it contains no fusible element. 'thermalCutoff': a thermal cut-off / thermal fuse (TCO, IEC 60691 / UL 60691) that opens on OVERTEMPERATURE at its rated functioning temperature, whatever the current -- an organic-pellet, fusible-alloy or bimetal device.",
             "type": "string",
             "enum": [
                 "fuse",
                 "resettableFuse",
                 "gasDischargeTube",
                 "sparkGap",
+                "esdSuppressor",
                 "surgeProtectiveDevice",
                 "fuseHolder",
                 "thermalCutoff"
@@ -105,7 +106,7 @@
         },
         "datasheetInfo": {
             "title": "protectionDatasheetInfo",
-            "description": "All information extracted from the protection-part datasheet. `part` is always required. The shape of `electrical` is fixed by `part.family` through the closed oneOf below -- every branch pins the family const, so a record can match exactly one branch and the wrong block is rejected rather than misread. Every family branch except surgeProtectiveDevice also requires `electrical`, whose own required list names the family's headline rating (fuse ratedCurrent, resettableFuse holdCurrent, gasDischargeTube/sparkGap dcSparkoverVoltage, fuseHolder fuseLink + ratedCurrent, thermalCutoff ratedFunctioningTemperature): a sourced protection part without it cannot be selected. The pre-sourcing seed (`protection: {}`) carries no datasheetInfo and is unaffected.",
+            "description": "All information extracted from the protection-part datasheet. `part` is always required. The shape of `electrical` is fixed by `part.family` through the closed oneOf below -- every branch pins the family const, so a record can match exactly one branch and the wrong block is rejected rather than misread. Every family branch except surgeProtectiveDevice also requires `electrical`, whose own required list names the family's headline rating (fuse ratedCurrent, resettableFuse holdCurrent, gasDischargeTube/sparkGap dcSparkoverVoltage, esdSuppressor ratedVoltage, fuseHolder fuseLink + ratedCurrent, thermalCutoff ratedFunctioningTemperature): a sourced protection part without it cannot be selected. The pre-sourcing seed (`protection: {}`) carries no datasheetInfo and is unaffected.",
             "type": "object",
             "additionalProperties": false,
             "properties": {
@@ -233,6 +234,29 @@
                         },
                         "electrical": {
                             "$ref": "#/$defs/sparkoverElectrical"
+                        }
+                    },
+                    "required": [
+                        "electrical"
+                    ]
+                },
+                {
+                    "title": "esdSuppressorDatasheetInfo",
+                    "properties": {
+                        "part": {
+                            "properties": {
+                                "family": {
+                                    "const": "esdSuppressor"
+                                },
+                                "formFactor": {
+                                    "enum": [
+                                        "surfaceMount"
+                                    ]
+                                }
+                            }
+                        },
+                        "electrical": {
+                            "$ref": "#/$defs/esdSuppressorElectrical"
                         }
                     },
                     "required": [
@@ -827,6 +851,139 @@
                 ],
                 "dcSparkoverRampRate": [
                     "dcSparkoverVoltage"
+                ]
+            }
+        },
+        "esdDischargeTest": {
+            "title": "esdDischargeTest",
+            "description": "The electrostatic-discharge test at which an ESD suppressor value is measured, as printed ('IEC 61000-4-2, 8 kV contact discharge'). A discharge of the ESD standard, not a surge impulse: PEAS surgeWaveform deliberately excludes IEC 61000-4-2, so it is not reused here. A test under another standard cannot be recorded and is left out rather than approximated.",
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "standard": {
+                    "description": "The ESD test standard the discharge follows.",
+                    "type": "string",
+                    "enum": [
+                        "IEC 61000-4-2"
+                    ]
+                },
+                "dischargeMode": {
+                    "description": "'contact': the generator tip touches the electrode before the discharge; 'air': the charged tip approaches until it arcs.",
+                    "type": "string",
+                    "enum": [
+                        "contact",
+                        "air"
+                    ]
+                },
+                "testVoltage": {
+                    "description": "Charge voltage of the ESD generator, in V ('8 kV contact' = 8000).",
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                }
+            },
+            "required": [
+                "standard",
+                "dischargeMode",
+                "testVoltage"
+            ]
+        },
+        "esdSuppressorElectrical": {
+            "title": "esdSuppressorElectrical",
+            "description": "Ratings of a polymer / thin-film ESD suppressor (family esdSuppressor). `ratedVoltage` is required: it is printed in every vendor row and it is the selection key (a suppressor must stay off at the line's working voltage). Each measured value carries its own test condition beside it, as in SAS diode: a condition field requires the value it qualifies. Names follow SAS diode where the quantity is the same (clampingVoltage, esdVoltageContact, esdVoltageAir) and EMAS sparkoverElectrical for the capacitance test frequency.",
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "ratedVoltage": {
+                    "description": "Rated (working) DC voltage: the largest continuous voltage the part may carry in its off state, in V (NIC NXED 'Rated Voltage 15V max.' = 15; Littelfuse PulseGuard 'continuous operating voltage'). The polymer counterpart of SAS diode standoffVoltage (V_RWM).",
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                },
+                "capacitance": {
+                    "description": "Off-state capacitance, in F, at capacitanceTestFrequency and capacitanceTestVoltage (NXED0402: '0.05 +/- 0.05 pF' = {nominal 5e-14, minimum 0, maximum 1e-13}). A PEAS dimensionWithTolerance: the printed typical in nominal, the printed minimum / maximum in minimum / maximum; a value the sheet prints only as a maximum is written {\"maximum\": x} alone, never as a nominal. Resolve with resolve_dimensional_values (PEAS DimensionJson.hpp), never by reading a key.",
+                    "$ref": "https://psma.com/peas/utils.json#/$defs/dimensionWithTolerance"
+                },
+                "capacitanceTestFrequency": {
+                    "description": "Test frequency for capacitance, in Hz (NXED '1 MHz' = 1e6). Absent = not printed.",
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                },
+                "capacitanceTestVoltage": {
+                    "description": "AC test signal amplitude for capacitance, in V RMS (NXED '1 V +/- 0.2 Vrms' = 1). Absent = not printed.",
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                },
+                "triggerVoltage": {
+                    "description": "Trigger (peak) voltage: the highest voltage across the part during the discharge of triggerVoltageTest, before it turns on, in V (NIC prints it as 'Peak Voltage': NXED '500 V max. (350 V typ.)' = {nominal 350, maximum 500}; Littelfuse PulseGuard 'trigger voltage'). A PEAS dimensionWithTolerance: the printed typical in nominal, the printed minimum / maximum in minimum / maximum; a value the sheet prints only as a maximum is written {\"maximum\": x} alone, never as a nominal. Resolve with resolve_dimensional_values (PEAS DimensionJson.hpp), never by reading a key.",
+                    "$ref": "https://psma.com/peas/utils.json#/$defs/dimensionWithTolerance"
+                },
+                "triggerVoltageTest": {
+                    "description": "ESD discharge under which triggerVoltage is measured.",
+                    "$ref": "#/$defs/esdDischargeTest"
+                },
+                "clampingVoltage": {
+                    "description": "Clamping voltage: the voltage across the part after it has triggered, at clampingVoltageTime after the start of the discharge of clampingVoltageTest, in V (NXED '100 V max.' at 20 ns, 8 kV contact = {maximum 100}). Same quantity as SAS diode clampingVoltage, measured under an ESD discharge instead of a surge impulse. A PEAS dimensionWithTolerance: the printed typical in nominal, the printed minimum / maximum in minimum / maximum; a value the sheet prints only as a maximum is written {\"maximum\": x} alone, never as a nominal. Resolve with resolve_dimensional_values (PEAS DimensionJson.hpp), never by reading a key.",
+                    "$ref": "https://psma.com/peas/utils.json#/$defs/dimensionWithTolerance"
+                },
+                "clampingVoltageTime": {
+                    "description": "Time after the initiation of the discharge at which clampingVoltage is read, in s (NXED '20 ns after initiation of pulse' = 2e-8). Absent = not printed.",
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                },
+                "clampingVoltageTest": {
+                    "description": "ESD discharge under which clampingVoltage is measured.",
+                    "$ref": "#/$defs/esdDischargeTest"
+                },
+                "leakageCurrent": {
+                    "description": "Off-state leakage current, in A, at leakageCurrentVoltage (NXED '1 uA max.' at 15 Vdc = {maximum 1e-6}). A PEAS dimensionWithTolerance: the printed typical in nominal, the printed minimum / maximum in minimum / maximum; a value the sheet prints only as a maximum is written {\"maximum\": x} alone, never as a nominal. Resolve with resolve_dimensional_values (PEAS DimensionJson.hpp), never by reading a key.",
+                    "$ref": "https://psma.com/peas/utils.json#/$defs/dimensionWithTolerance"
+                },
+                "leakageCurrentVoltage": {
+                    "description": "DC voltage at which leakageCurrent is measured, in V (NXED '15 Vdc' = 15). Absent = not printed.",
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                },
+                "esdVoltageContact": {
+                    "description": "IEC 61000-4-2 contact-discharge withstand rating, in V, as the sheet states it for the part (same name and meaning as SAS diode esdVoltageContact). Not the test voltage of a trigger or clamping measurement: that lives in its *Test object.",
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                },
+                "esdVoltageAir": {
+                    "description": "IEC 61000-4-2 air-discharge withstand rating, in V (same name and meaning as SAS diode esdVoltageAir).",
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                },
+                "esdLevel": {
+                    "description": "IEC 61000-4-2 test level the sheet states the part meets ('meets IEC 61000-4-2, level 4' = 4; the standard's levels 1..4 are 2/4/6/8 kV contact and 2/4/8/15 kV air). Recorded as printed, never inferred from esdVoltageContact.",
+                    "type": "integer",
+                    "enum": [
+                        1,
+                        2,
+                        3,
+                        4
+                    ]
+                }
+            },
+            "required": [
+                "ratedVoltage"
+            ],
+            "dependentRequired": {
+                "capacitanceTestFrequency": [
+                    "capacitance"
+                ],
+                "capacitanceTestVoltage": [
+                    "capacitance"
+                ],
+                "triggerVoltageTest": [
+                    "triggerVoltage"
+                ],
+                "clampingVoltageTime": [
+                    "clampingVoltage"
+                ],
+                "clampingVoltageTest": [
+                    "clampingVoltage"
+                ],
+                "leakageCurrentVoltage": [
+                    "leakageCurrent"
                 ]
             }
         },

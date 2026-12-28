@@ -14,7 +14,7 @@
 ## What is EMAS?
 
 **EMAS is a standardized way to describe electromechanical switching and circuit-protection components** —
-relays, switches, and protection parts (fuses, PPTCs, GDTs, spark gaps, SPDs, fuse holders, thermal cut-offs) —
+relays, switches, and protection parts (fuses, PPTCs, GDTs, spark gaps, polymer ESD suppressors, SPDs, fuse holders, thermal cut-offs) —
 used in power electronics. It captures identification, the switched contact
 set, what drives it, isolation, thermal and mechanical data, and selection requirements in
 a single machine-readable JSON document.
@@ -48,7 +48,7 @@ actuator model and adds one `trip` block, which a schema conditional confines to
 `protection` holds parts that open or divert a circuit on an overcurrent, an overvoltage or an
 overtemperature rather than on command, plus the holders that carry fuse links. Inside the member,
 `part.family` pins a closed `oneOf`: `fuse`, `resettableFuse` (PPTC), `gasDischargeTube`, `sparkGap`,
-`surgeProtectiveDevice`, `fuseHolder`, `thermalCutoff`. Each family has its own `electrical` block and its
+`esdSuppressor` (polymer / thin-film ESD suppressor), `surgeProtectiveDevice`, `fuseHolder`, `thermalCutoff`. Each family has its own `electrical` block and its
 own allowed form factors, and once sourced every family except SPD must state its headline rating. Circuit
 breakers stay a `switch` technology (their IEC curve letter is `trip.curveClass`), and fuse
 switch-disconnectors are switches too.

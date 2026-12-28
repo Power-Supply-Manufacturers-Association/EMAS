@@ -17,8 +17,8 @@ Covers:
       - the `input` oneOf cannot be satisfied without its pinned inputType const
       - a trip block is confined to technology: circuitBreaker
       - the empty seeds {relay: {}} and {switch: {}} must PASS
-  * the protection member (fuse, PPTC, GDT, spark gap, SPD, fuse holder, thermal cut-off):
-    five datasheet examples validate as EMAS and as PEAS citizens; the family oneOf, the
+  * the protection member (fuse, PPTC, GDT, spark gap, ESD suppressor, SPD, fuse holder, thermal
+    cut-off): six datasheet examples validate as EMAS and as PEAS citizens; the family oneOf, the
     per-family formFactor narrowing, the headline-rating requirements and the closed blocks
     reject what they must; a breaker keeps its home in switch (trip.curveClass)
 """
@@ -56,6 +56,7 @@ PROTECTION_EXAMPLES = [
     "07_protection_gdt_bourns_2038_15_sm.json",
     "08_protection_fuse_holder_schurter_ogn.json",
     "09_protection_thermal_cutoff_multicomp_mp001618.json",
+    "10_protection_esd_suppressor_nic_nxed0402s15x501trf.json",
 ]
 
 
@@ -600,6 +601,11 @@ def tco_doc():
     return _prot(PROTECTION_EXAMPLES[4])
 
 
+@pytest.fixture
+def esd_doc():
+    return _prot(PROTECTION_EXAMPLES[5])
+
+
 @pytest.mark.parametrize("name", PROTECTION_EXAMPLES)
 def test_protection_example_validates(emas_validator, name):
     assert_valid(emas_validator, _prot(name))
@@ -613,7 +619,7 @@ def test_protection_example_is_a_peas_citizen(peas_validator, name):
 
 def test_protection_examples_cover_every_family_but_spd_and_spark_gap():
     fams = {_di(_prot(n))["part"]["family"] for n in PROTECTION_EXAMPLES}
-    assert fams == {"fuse", "resettableFuse", "gasDischargeTube", "fuseHolder", "thermalCutoff"}
+    assert fams == {"fuse", "resettableFuse", "gasDischargeTube", "esdSuppressor", "fuseHolder", "thermalCutoff"}
 
 
 def test_gdt_example_records_a_10_700_current_line(gdt_doc):
@@ -646,7 +652,7 @@ def test_unknown_family_rejected(emas_validator, fuse_doc):
     assert_invalid(emas_validator, fuse_doc)
 
 
-@pytest.mark.parametrize("family", ["resettableFuse", "gasDischargeTube", "sparkGap",
+@pytest.mark.parametrize("family", ["resettableFuse", "gasDischargeTube", "sparkGap", "esdSuppressor",
                                     "surgeProtectiveDevice", "fuseHolder", "thermalCutoff"])
 def test_fuse_electrical_under_another_family_rejected(emas_validator, fuse_doc, family):
     di = _di(fuse_doc)
@@ -660,6 +666,7 @@ def test_fuse_electrical_under_another_family_rejected(emas_validator, fuse_doc,
     (PROTECTION_EXAMPLES[1], "cartridge"),      # no cartridge PPTC
     (PROTECTION_EXAMPLES[3], "throughHoleAxial"),  # no axial fuse holder
     (PROTECTION_EXAMPLES[4], "cartridge"),      # no cartridge TCO
+    (PROTECTION_EXAMPLES[5], "throughHoleRadial"),  # no leaded polymer ESD suppressor
 ])
 def test_form_factor_narrowed_per_family(emas_validator, name, form):
     d = _prot(name)
@@ -673,6 +680,7 @@ def test_form_factor_narrowed_per_family(emas_validator, name, form):
     (PROTECTION_EXAMPLES[3], "fuseLink"),
     (PROTECTION_EXAMPLES[3], "ratedCurrent"),
     (PROTECTION_EXAMPLES[4], "ratedFunctioningTemperature"),
+    (PROTECTION_EXAMPLES[5], "ratedVoltage"),
 ])
 def test_headline_rating_required(emas_validator, name, field):
     d = _prot(name)
@@ -692,6 +700,88 @@ def test_sourced_part_without_electrical_rejected(emas_validator, name):
     d = _prot(name)
     del _di(d)["electrical"]
     assert_invalid(emas_validator, d)
+
+
+# ---------------------------------------------------------------------------
+# esdSuppressor (polymer / thin-film ESD suppressors, NIC NXED)
+# ---------------------------------------------------------------------------
+
+def test_esd_example_records_the_sheet_conditions(esd_doc):
+    """NXED: peak (trigger) and clamping voltage both at IEC 61000-4-2 8 kV contact; clamp read at 20 ns."""
+    e = _di(esd_doc)["electrical"]
+    kv8 = {"standard": "IEC 61000-4-2", "dischargeMode": "contact", "testVoltage": 8000}
+    assert e["triggerVoltage"] == {"nominal": 350, "maximum": 500}
+    assert e["triggerVoltageTest"] == kv8 and e["clampingVoltageTest"] == kv8
+    assert e["clampingVoltage"] == {"maximum": 100} and e["clampingVoltageTime"] == 2e-8
+
+
+def test_esd_family_discriminator_required(emas_validator, esd_doc):
+    del _di(esd_doc)["part"]["family"]
+    assert_invalid(emas_validator, esd_doc)
+
+
+@pytest.mark.parametrize("family", ["gasDischargeTube", "sparkGap", "surgeProtectiveDevice", "fuse"])
+def test_esd_electrical_under_another_family_rejected(emas_validator, esd_doc, family):
+    _di(esd_doc)["part"]["family"] = family
+    _di(esd_doc)["part"].pop("formFactor")
+    assert_invalid(emas_validator, esd_doc)
+
+
+@pytest.mark.parametrize("field,bad", [
+    ("ratedVoltage", "15 V"),                    # a string with a unit, not SI number
+    ("ratedVoltage", {"maximum": 15}),           # a rating is a plain number
+    ("capacitance", 5e-14),                      # bare number where the sheet prints a band
+    ("capacitance", {"nominal": "0.05 pF"}),
+    ("clampingVoltageTime", "20 ns"),
+    ("leakageCurrent", "1 uA"),
+    ("esdLevel", "4"),
+    ("esdLevel", 5),
+])
+def test_esd_wrong_value_type_rejected(emas_validator, esd_doc, field, bad):
+    _di(esd_doc)["electrical"][field] = bad
+    assert_invalid(emas_validator, esd_doc)
+
+
+@pytest.mark.parametrize("value,condition", [
+    ("triggerVoltage", "triggerVoltageTest"),
+    ("clampingVoltage", "clampingVoltageTime"),
+    ("clampingVoltage", "clampingVoltageTest"),
+    ("capacitance", "capacitanceTestFrequency"),
+    ("capacitance", "capacitanceTestVoltage"),
+    ("leakageCurrent", "leakageCurrentVoltage"),
+])
+def test_esd_condition_without_its_value_rejected(emas_validator, esd_doc, value, condition):
+    e = _di(esd_doc)["electrical"]
+    assert condition in e
+    del e[value]
+    assert_invalid(emas_validator, esd_doc)
+
+
+@pytest.mark.parametrize("key,bad", [
+    ("standard", "ISO 10605"), ("dischargeMode", "indirect"), ("testVoltage", "8 kV"), ("testVoltage", 0),
+])
+def test_esd_discharge_test_closed(emas_validator, esd_doc, key, bad):
+    _di(esd_doc)["electrical"]["clampingVoltageTest"][key] = bad
+    assert_invalid(emas_validator, esd_doc)
+
+
+@pytest.mark.parametrize("key", ["standard", "dischargeMode", "testVoltage"])
+def test_esd_discharge_test_complete(emas_validator, esd_doc, key):
+    del _di(esd_doc)["electrical"]["triggerVoltageTest"][key]
+    assert_invalid(emas_validator, esd_doc)
+
+
+@pytest.mark.parametrize("key,value", [
+    ("varistorVoltage", 27), ("peakPulseCurrent", 1.0), ("clampingWaveform", "8/20"), ("standoffVoltage", 15),
+])
+def test_esd_electrical_closed(emas_validator, esd_doc, key, value):
+    _di(esd_doc)["electrical"][key] = value
+    assert_invalid(emas_validator, esd_doc)
+
+
+def test_esd_withstand_ratings_accepted(emas_validator, esd_doc):
+    _di(esd_doc)["electrical"].update(esdVoltageContact=8000, esdVoltageAir=15000)
+    assert_valid(emas_validator, esd_doc)
 
 
 def test_spd_without_electrical_still_valid(emas_validator, gdt_doc):
