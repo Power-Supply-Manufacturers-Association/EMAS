@@ -17,8 +17,8 @@ Covers:
       - the `input` oneOf cannot be satisfied without its pinned inputType const
       - a trip block is confined to technology: circuitBreaker
       - the empty seeds {relay: {}} and {switch: {}} must PASS
-  * the protection member (fuse, PPTC, GDT, spark gap, ESD suppressor, SPD, fuse holder, thermal
-    cut-off): six datasheet examples validate as EMAS and as PEAS citizens; the family oneOf, the
+  * the protection member (fuse, PPTC, GDT, spark gap, ESD suppressor, electronic
+    current limiter, SPD, fuse holder, thermal cut-off): ten datasheet examples validate as EMAS and as PEAS citizens; the family oneOf, the
     per-family formFactor narrowing, the headline-rating requirements and the closed blocks
     reject what they must; a breaker keeps its home in switch (trip.curveClass)
 """
@@ -57,6 +57,10 @@ PROTECTION_EXAMPLES = [
     "08_protection_fuse_holder_schurter_ogn.json",
     "09_protection_thermal_cutoff_multicomp_mp001618.json",
     "10_protection_esd_suppressor_nic_nxed0402s15x501trf.json",
+    "11_protection_electronic_current_limiter_bourns_tbu_ca050_300_wh.json",
+    "12_protection_electronic_current_limiter_bourns_tbu_dt085_300_wh.json",
+    "13_protection_electronic_current_limiter_bourns_tbu_pl085_200_wh.json",
+    "14_protection_electronic_current_limiter_bourns_tbu_rs085_300_wh.json",
 ]
 
 
@@ -619,7 +623,8 @@ def test_protection_example_is_a_peas_citizen(peas_validator, name):
 
 def test_protection_examples_cover_every_family_but_spd_and_spark_gap():
     fams = {_di(_prot(n))["part"]["family"] for n in PROTECTION_EXAMPLES}
-    assert fams == {"fuse", "resettableFuse", "gasDischargeTube", "esdSuppressor", "fuseHolder", "thermalCutoff"}
+    assert fams == {"fuse", "resettableFuse", "gasDischargeTube", "esdSuppressor", "electronicCurrentLimiter",
+                    "fuseHolder", "thermalCutoff"}
 
 
 def test_gdt_example_records_a_10_700_current_line(gdt_doc):
@@ -653,7 +658,7 @@ def test_unknown_family_rejected(emas_validator, fuse_doc):
 
 
 @pytest.mark.parametrize("family", ["resettableFuse", "gasDischargeTube", "sparkGap", "esdSuppressor",
-                                    "surgeProtectiveDevice", "fuseHolder", "thermalCutoff"])
+                                    "electronicCurrentLimiter", "surgeProtectiveDevice", "fuseHolder", "thermalCutoff"])
 def test_fuse_electrical_under_another_family_rejected(emas_validator, fuse_doc, family):
     di = _di(fuse_doc)
     di["part"]["family"] = family
@@ -782,6 +787,224 @@ def test_esd_electrical_closed(emas_validator, esd_doc, key, value):
 def test_esd_withstand_ratings_accepted(emas_validator, esd_doc):
     _di(esd_doc)["electrical"].update(esdVoltageContact=8000, esdVoltageAir=15000)
     assert_valid(emas_validator, esd_doc)
+
+
+# ---------------------------------------------------------------------------
+# electronicCurrentLimiter (solid-state series current limiters, Bourns TBU)
+# ---------------------------------------------------------------------------
+
+ECL_CA, ECL_DT, ECL_PL, ECL_RS = PROTECTION_EXAMPLES[6:10]
+
+
+@pytest.fixture
+def ecl_doc():
+    return _prot(ECL_CA)
+
+
+@pytest.fixture
+def ecl_monitor_doc():
+    return _prot(ECL_PL)
+
+
+@pytest.fixture
+def ecl_clamp_doc():
+    return _prot(ECL_RS)
+
+
+def _at(node, path):
+    for step in path:
+        node = node[step]
+    return node
+
+
+def test_ecl_examples_record_the_sheet_values():
+    ca, dt, pl, rs = (_di(_prot(n))["electrical"] for n in (ECL_CA, ECL_DT, ECL_PL, ECL_RS))
+    assert ca["triggerCurrent"] == {"nominal": 0.45, "minimum": 0.3, "maximum": 0.6}
+    assert (ca["numberOfChannels"], ca["polarity"]) == (1, "bidirectional")
+    assert (dt["numberOfChannels"], dt["polarity"], dt["resistanceMismatch"]) == (2, "unidirectional", {"maximum": 0.5})
+    assert pl["resetVoltage"]["nominal"] == 20 and pl["resetVoltageReverse"]["nominal"] == 17
+    assert "polarity" not in rs  # the TBU-RS sheet contradicts itself, so nothing is recorded
+    assert rs["integratedClamp"]["negative"]["workingVoltage"] == 7
+
+
+def test_ecl_minimal_record_validates(emas_validator, ecl_doc):
+    """TBU-DB-Q prints no V_rms and TCS-DL no V_reset: only the two headline ratings are required."""
+    _di(ecl_doc)["electrical"] = {"triggerCurrent": {"minimum": 0.25}, "impulseWithstandVoltage": 40}
+    assert_valid(emas_validator, ecl_doc)
+
+
+@pytest.mark.parametrize("field", ["triggerCurrent", "impulseWithstandVoltage"])
+def test_ecl_headline_ratings_required(emas_validator, ecl_doc, field):
+    e = _di(ecl_doc)["electrical"]
+    e.pop("impulseWithstandDuration")
+    del e[field]
+    assert_invalid(emas_validator, ecl_doc)
+
+
+def test_ecl_time_limited_dc_withstand(emas_validator, ecl_doc):
+    """TBU-DB-Q: 'Peak DC voltage withstand with duration less than 1 hour', 450 V. Neither half stands alone."""
+    e = _di(ecl_doc)["electrical"]
+    e.update(dcWithstandVoltage=450, dcWithstandDuration=3600)
+    assert_valid(emas_validator, ecl_doc)
+    for half in ("dcWithstandVoltage", "dcWithstandDuration"):
+        d = copy.deepcopy(ecl_doc)
+        del _di(d)["electrical"][half]
+        assert_invalid(emas_validator, d)
+
+
+@pytest.mark.parametrize("family", ["fuse", "resettableFuse", "gasDischargeTube", "sparkGap", "esdSuppressor",
+                                    "surgeProtectiveDevice", "fuseHolder", "thermalCutoff"])
+def test_ecl_electrical_under_another_family_rejected(emas_validator, ecl_doc, family):
+    part = _di(ecl_doc)["part"]
+    part["family"] = family
+    part.pop("formFactor")
+    assert_invalid(emas_validator, ecl_doc)
+
+
+@pytest.mark.parametrize("name", PROTECTION_EXAMPLES[:6])
+def test_other_electrical_under_ecl_family_rejected(emas_validator, name):
+    d = _prot(name)
+    _di(d)["part"]["family"] = "electronicCurrentLimiter"
+    _di(d)["part"].pop("formFactor", None)
+    assert_invalid(emas_validator, d)
+
+
+@pytest.mark.parametrize("form", ["throughHole", "throughHoleRadial", "leadless", "inlineModule"])
+def test_ecl_form_factor_is_surface_mount_only(emas_validator, ecl_doc, form):
+    _di(ecl_doc)["part"]["formFactor"] = form
+    assert_invalid(emas_validator, ecl_doc)
+
+
+@pytest.mark.parametrize("path", [
+    ("triggerCurrent",), ("seriesResistance",), ("resistanceMismatch",), ("responseTime",), ("quiescentCurrent",),
+    ("resetVoltage",), ("resetVoltageReverse",),
+    ("lineVoltageMonitor", "supplyVoltage"), ("lineVoltageMonitor", "thresholdOffsetVoltage"),
+    ("lineVoltageMonitor", "supplyCurrent"),
+])
+def test_ecl_printed_bands_are_not_bare_numbers(emas_validator, ecl_monitor_doc, path):
+    parent = _at(_di(ecl_monitor_doc)["electrical"], path[:-1])
+    assert path[-1] in parent
+    parent[path[-1]] = 1
+    assert_invalid(emas_validator, ecl_monitor_doc)
+
+
+@pytest.mark.parametrize("path", [
+    ("capacitance",), ("positive", "breakdownVoltage"), ("negative", "leakageCurrent"),
+    ("positive", "clampingVoltages", 0, "voltage"),
+])
+def test_ecl_clamp_bands_are_not_bare_numbers(emas_validator, ecl_clamp_doc, path):
+    parent = _at(_di(ecl_clamp_doc)["electrical"]["integratedClamp"], path[:-1])
+    assert parent[path[-1]]
+    parent[path[-1]] = 1
+    assert_invalid(emas_validator, ecl_clamp_doc)
+
+
+@pytest.mark.parametrize("field,bad", [
+    ("numberOfChannels", 0), ("numberOfChannels", 1.5), ("numberOfChannels", "dual"),
+    ("polarity", "both"), ("polarity", "symmetrical"),
+    ("impulseWithstandVoltage", 0), ("impulseWithstandVoltage", "500 V"), ("impulseWithstandVoltage", {"maximum": 500}),
+    ("impulseWithstandDuration", 0), ("impulseWithstandDuration", "10 ms"),
+    ("ratedVoltageAc", 0), ("ratedVoltageAc", "250"),
+    ("dcWithstandVoltage", 0), ("dcWithstandVoltage", "450"),
+    ("dcWithstandDuration", 0), ("dcWithstandDuration", "1 h"),
+    ("quiescentCurrentVoltage", 0), ("quiescentCurrentVoltage", "50"),
+    ("esdVoltageContact", 0), ("esdVoltageContact", "2 kV"),
+])
+def test_ecl_wrong_value_rejected(emas_validator, ecl_doc, field, bad):
+    e = _di(ecl_doc)["electrical"]
+    e.update(dcWithstandVoltage=450, dcWithstandDuration=3600, esdVoltageContact=2000)
+    assert_valid(emas_validator, ecl_doc)
+    e[field] = bad
+    assert_invalid(emas_validator, ecl_doc)
+
+
+@pytest.mark.parametrize("field,bad", [
+    ("thresholdOffsetSupplyVoltage", "-50"), ("supplyCurrentVoltage", "-50"),
+    ("thresholdOffsetFrequency", 0), ("thresholdOffsetFrequency", "60 Hz"),
+])
+def test_ecl_monitor_wrong_value_rejected(emas_validator, ecl_monitor_doc, field, bad):
+    _di(ecl_monitor_doc)["electrical"]["lineVoltageMonitor"][field] = bad
+    assert_invalid(emas_validator, ecl_monitor_doc)
+
+
+@pytest.mark.parametrize("path,bad", [
+    (("negative", "workingVoltage"), -7),        # magnitudes: the polarity is the key
+    (("positive", "workingVoltage"), "12"),
+    (("positive", "breakdownVoltageCurrent"), 0), (("positive", "breakdownVoltageCurrent"), "1 mA"),
+    (("positive", "clampingVoltages"), []),
+    (("positive", "clampingVoltages", 1, "current"), 0), (("positive", "clampingVoltages", 1, "current"), "5 A"),
+    (("positive", "clampingVoltages", 1, "waveform"), "1.2/50"),
+    (("capacitanceTestFrequency",), 0), (("capacitanceTestFrequency",), "1 MHz"),
+    (("capacitanceTestVoltage",), 0), (("capacitanceTestVoltage",), "30 mV"),
+    (("capacitanceBiasVoltage",), "0 V"),
+])
+def test_ecl_clamp_wrong_value_rejected(emas_validator, ecl_clamp_doc, path, bad):
+    clamp = _di(ecl_clamp_doc)["electrical"]["integratedClamp"]
+    _at(clamp, path[:-1])[path[-1]] = bad
+    assert_invalid(emas_validator, ecl_clamp_doc)
+
+
+@pytest.mark.parametrize("name,path,value,condition", [
+    (ECL_PL, (), "quiescentCurrent", "quiescentCurrentVoltage"),
+    (ECL_PL, (), "resetVoltage", "resetVoltageReverse"),
+    (ECL_PL, ("lineVoltageMonitor",), "thresholdOffsetVoltage", "thresholdOffsetSupplyVoltage"),
+    (ECL_PL, ("lineVoltageMonitor",), "thresholdOffsetVoltage", "thresholdOffsetFrequency"),
+    (ECL_PL, ("lineVoltageMonitor",), "supplyCurrent", "supplyCurrentVoltage"),
+    (ECL_RS, ("integratedClamp", "positive"), "breakdownVoltage", "breakdownVoltageCurrent"),
+    (ECL_RS, ("integratedClamp",), "capacitance", "capacitanceTestFrequency"),
+    (ECL_RS, ("integratedClamp",), "capacitance", "capacitanceTestVoltage"),
+    (ECL_RS, ("integratedClamp",), "capacitance", "capacitanceBiasVoltage"),
+])
+def test_ecl_condition_without_its_value_rejected(emas_validator, name, path, value, condition):
+    d = _prot(name)
+    block = _at(_di(d)["electrical"], path)
+    for key in ("quiescentCurrentVoltage", "resetVoltageReverse", "thresholdOffsetSupplyVoltage",
+                "thresholdOffsetFrequency", "supplyCurrentVoltage", "breakdownVoltageCurrent",
+                "capacitanceTestFrequency", "capacitanceTestVoltage", "capacitanceBiasVoltage"):
+        if key != condition:
+            block.pop(key, None)   # leave exactly one condition, so exactly one rule can object
+    assert condition in block
+    assert_valid(emas_validator, d)
+    del block[value]
+    assert_invalid(emas_validator, d)
+
+
+@pytest.mark.parametrize("name,path,key", [
+    (ECL_PL, ("lineVoltageMonitor",), "supplyVoltage"),
+    (ECL_RS, ("integratedClamp",), "positive"),
+    (ECL_RS, ("integratedClamp",), "negative"),
+    (ECL_RS, ("integratedClamp", "positive"), "workingVoltage"),
+    (ECL_RS, ("integratedClamp", "positive", "clampingVoltages", 0), "voltage"),
+    (ECL_RS, ("integratedClamp", "positive", "clampingVoltages", 0), "current"),
+])
+def test_ecl_nested_block_complete(emas_validator, name, path, key):
+    d = _prot(name)
+    del _at(_di(d)["electrical"], path)[key]
+    assert_invalid(emas_validator, d)
+
+
+@pytest.mark.parametrize("name,path", [
+    (ECL_CA, ()), (ECL_PL, ("lineVoltageMonitor",)), (ECL_RS, ("integratedClamp",)),
+    (ECL_RS, ("integratedClamp", "negative")), (ECL_RS, ("integratedClamp", "positive", "clampingVoltages", 0)),
+])
+def test_ecl_blocks_are_closed(emas_validator, name, path):
+    d = _prot(name)
+    _at(_di(d)["electrical"], path)["notAKey"] = 1
+    assert_invalid(emas_validator, d)
+
+
+def test_ecl_clamping_line_without_waveform_accepted(emas_validator, ecl_clamp_doc):
+    """TBU-RS prints 'V_C @ 1 A' with no waveform."""
+    line = _di(ecl_clamp_doc)["electrical"]["integratedClamp"]["positive"]["clampingVoltages"][0]
+    assert line == {"voltage": {"maximum": 19}, "current": 1}
+    assert_valid(emas_validator, ecl_clamp_doc)
+
+
+def test_ecl_can_be_required(emas_validator, ecl_doc):
+    req = ecl_doc["inputs"]["designRequirements"]
+    assert req["allowedFamilies"] == ["electronicCurrentLimiter"]
+    ecl_doc["protection"] = {}
+    assert_valid(emas_validator, ecl_doc)
 
 
 def test_spd_without_electrical_still_valid(emas_validator, gdt_doc):

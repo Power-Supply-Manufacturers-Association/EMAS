@@ -1,0 +1,132 @@
+{
+  "inputs": {
+    "operatingPoints": [
+      {
+        "name": "Voice / VDSL line card, series surge blocking (illustrative design point)",
+        "conditions": {
+          "ambientTemperature": 25
+        },
+        "excitationsPerPort": [
+          {
+            "port": "line",
+            "excitation": {
+              "frequency": 0,
+              "voltage": {
+                "processed": {
+                  "label": "custom",
+                  "offset": 48,
+                  "peak": 48
+                }
+              },
+              "current": {
+                "processed": {
+                  "label": "custom",
+                  "offset": 0.1,
+                  "peak": 0.1
+                }
+              }
+            }
+          }
+        ]
+      }
+    ],
+    "designRequirements": {
+      "name": "Voice / VDSL line card, series surge blocking",
+      "deviceType": "protection",
+      "allowedFamilies": [
+        "electronicCurrentLimiter"
+      ],
+      "continuousCurrent": 0.1,
+      "circuitVoltage": 48,
+      "circuitVoltageType": "dc",
+      "role": "dataLineProtection"
+    }
+  },
+  "protection": {
+    "manufacturerInfo": {
+      "name": "Bourns",
+      "reference": "TBU-CA050-300-WH",
+      "family": "TBU-CA",
+      "description": "Single bidirectional high-speed protector, 500 V impulse, 300 mA minimum trigger, DFN",
+      "datasheetUrl": "https://www.bourns.com/docs/product-datasheets/tbu-ca.pdf",
+      "datasheetInfo": {
+        "part": {
+          "partNumber": "TBU-CA050-300-WH",
+          "series": "TBU-CA",
+          "case": "DFN",
+          "family": "electronicCurrentLimiter",
+          "formFactor": "surfaceMount",
+          "application": "telecom",
+          "description": "Single bidirectional high-speed protector, 500 V impulse, 300 mA minimum trigger, DFN"
+        },
+        "electrical": {
+          "numberOfChannels": 1,
+          "polarity": "bidirectional",
+          "triggerCurrent": {
+            "nominal": 0.45,
+            "minimum": 0.3,
+            "maximum": 0.6
+          },
+          "impulseWithstandVoltage": 500,
+          "impulseWithstandDuration": 0.01,
+          "ratedVoltageAc": 250,
+          "seriesResistance": {
+            "nominal": 5.6,
+            "maximum": 6.5
+          },
+          "responseTime": {
+            "maximum": 1e-06
+          },
+          "quiescentCurrent": {
+            "minimum": 0.00025,
+            "nominal": 0.0005,
+            "maximum": 0.001
+          },
+          "quiescentCurrentVoltage": 50,
+          "resetVoltage": {
+            "nominal": 16,
+            "minimum": 12,
+            "maximum": 20
+          }
+        },
+        "thermal": {
+          "operatingTemperature": {
+            "minimum": -55,
+            "maximum": 125
+          },
+          "storageTemperature": {
+            "minimum": -65,
+            "maximum": 150
+          }
+        },
+        "mechanical": {
+          "length": {
+            "nominal": 0.0065,
+            "minimum": 0.0064,
+            "maximum": 0.0066
+          },
+          "width": {
+            "nominal": 0.004,
+            "minimum": 0.0039,
+            "maximum": 0.0041
+          },
+          "height": {
+            "minimum": 0.0008,
+            "maximum": 0.001
+          }
+        },
+        "provenance": [
+          {
+            "source": "manufacturerDatasheet",
+            "verification": "valuesReadFromSource",
+            "verificationDate": "2026-12-30",
+            "sourceName": "Bourns TBU-CA Series datasheet, REV. 07/25",
+            "sourceUrl": "https://www.bourns.com/docs/product-datasheets/tbu-ca.pdf",
+            "retrievedDate": "2026-12-12"
+          }
+        ]
+      }
+    }
+  },
+  "outputs": []
+}

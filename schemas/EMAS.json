@@ -3,7 +3,7 @@
     "$id": "https://psma.com/emas/EMAS.json",
     "$comment": "SPDX-License-Identifier: MIT",
     "title": "EMAS",
-    "description": "Electromechanical Agnostic Structure (EMAS). A document carries inputs, exactly one of {relay, switch, protection} (the field name is the discriminator), and outputs. Relay and switch share one load-side model -- a mechanically actuated contact set, defined once in utils.json -- and differ in what drives it: a relay is driven electrically, a switch mechanically. `protection` is the circuit-protection member (fuses, PPTCs, GDTs, spark gaps, polymer ESD suppressors, SPD modules, fuse holders, thermal cut-offs), with an internal family oneOf. Circuit breakers are a switch technology, not a protection family: one part kind, one home.",
+    "description": "Electromechanical Agnostic Structure (EMAS). A document carries inputs, exactly one of {relay, switch, protection} (the field name is the discriminator), and outputs. Relay and switch share one load-side model -- a mechanically actuated contact set, defined once in utils.json -- and differ in what drives it: a relay is driven electrically, a switch mechanically. `protection` is the circuit-protection member (fuses, PPTCs, GDTs, spark gaps, polymer ESD suppressors, electronic current limiters, SPD modules, fuse holders, thermal cut-offs), with an internal family oneOf. Circuit breakers are a switch technology, not a protection family: one part kind, one home.",
     "type": "object",
     "additionalProperties": false,
     "properties": {
@@ -26,7 +26,7 @@
             "$ref": "./switch.json"
         },
         "protection": {
-            "description": "Circuit protection: fuse, resettable PPTC fuse, gas discharge tube, spark gap, polymer ESD suppressor, surge protective device, fuse holder or thermal cut-off (part.family pins the family).",
+            "description": "Circuit protection: fuse, resettable PPTC fuse, gas discharge tube, spark gap, polymer ESD suppressor, electronic current limiter, surge protective device, fuse holder or thermal cut-off (part.family pins the family).",
             "title": "protection",
             "$ref": "./protection.json"
         },

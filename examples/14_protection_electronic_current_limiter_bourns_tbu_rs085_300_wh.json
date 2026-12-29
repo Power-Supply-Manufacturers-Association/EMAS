@@ -1,0 +1,196 @@
+{
+  "inputs": {
+    "operatingPoints": [
+      {
+        "name": "RS-485 transceiver port, series surge blocking with clamp (illustrative design point)",
+        "conditions": {
+          "ambientTemperature": 25
+        },
+        "excitationsPerPort": [
+          {
+            "port": "line",
+            "excitation": {
+              "frequency": 0,
+              "voltage": {
+                "processed": {
+                  "label": "custom",
+                  "offset": 5,
+                  "peak": 5
+                }
+              },
+              "current": {
+                "processed": {
+                  "label": "custom",
+                  "offset": 0.06,
+                  "peak": 0.06
+                }
+              }
+            }
+          }
+        ]
+      }
+    ],
+    "designRequirements": {
+      "name": "RS-485 transceiver port, series surge blocking with clamp",
+      "deviceType": "protection",
+      "allowedFamilies": [
+        "electronicCurrentLimiter"
+      ],
+      "continuousCurrent": 0.06,
+      "circuitVoltage": 5,
+      "circuitVoltageType": "dc",
+      "role": "dataLineProtection"
+    }
+  },
+  "protection": {
+    "manufacturerInfo": {
+      "name": "Bourns",
+      "reference": "TBU-RS085-300-WH",
+      "family": "TBU-RS",
+      "description": "Dual channel RS-485 protector, series current limiter with TVS clamp, 850 V impulse, 300 mA minimum trigger, DFN",
+      "datasheetUrl": "https://www.bourns.com/docs/product-datasheets/tbu-rs.pdf",
+      "datasheetInfo": {
+        "part": {
+          "partNumber": "TBU-RS085-300-WH",
+          "series": "TBU-RS",
+          "case": "DFN",
+          "family": "electronicCurrentLimiter",
+          "formFactor": "surfaceMount",
+          "application": "dataLine",
+          "description": "Dual channel RS-485 protector, series current limiter with TVS clamp, 850 V impulse, 300 mA minimum trigger, DFN"
+        },
+        "electrical": {
+          "numberOfChannels": 2,
+          "triggerCurrent": {
+            "nominal": 0.45,
+            "minimum": 0.3,
+            "maximum": 0.6
+          },
+          "impulseWithstandVoltage": 850,
+          "impulseWithstandDuration": 0.01,
+          "ratedVoltageAc": 425,
+          "seriesResistance": {
+            "nominal": 21.5,
+            "minimum": 15,
+            "maximum": 26
+          },
+          "responseTime": {
+            "nominal": 1e-06
+          },
+          "quiescentCurrent": {
+            "nominal": 0.0005
+          },
+          "quiescentCurrentVoltage": 50,
+          "resetVoltage": {
+            "nominal": 16,
+            "minimum": 12,
+            "maximum": 20
+          },
+          "esdVoltageContact": 2000,
+          "integratedClamp": {
+            "positive": {
+              "workingVoltage": 12,
+              "breakdownVoltage": {
+                "minimum": 13.3
+              },
+              "breakdownVoltageCurrent": 0.001,
+              "leakageCurrent": {
+                "maximum": 1e-06
+              },
+              "clampingVoltages": [
+                {
+                  "voltage": {
+                    "maximum": 19
+                  },
+                  "current": 1
+                },
+                {
+                  "voltage": {
+                    "maximum": 20
+                  },
+                  "current": 5,
+                  "waveform": "8/20"
+                },
+                {
+                  "voltage": {
+                    "maximum": 26
+                  },
+                  "current": 17,
+                  "waveform": "8/20"
+                }
+              ]
+            },
+            "negative": {
+              "workingVoltage": 7,
+              "breakdownVoltage": {
+                "minimum": 7.5
+              },
+              "breakdownVoltageCurrent": 0.001,
+              "leakageCurrent": {
+                "maximum": 2e-05
+              },
+              "clampingVoltages": [
+                {
+                  "voltage": {
+                    "maximum": 11
+                  },
+                  "current": 1
+                },
+                {
+                  "voltage": {
+                    "maximum": 12
+                  },
+                  "current": 5,
+                  "waveform": "8/20"
+                },
+                {
+                  "voltage": {
+                    "maximum": 14
+                  },
+                  "current": 17,
+                  "waveform": "8/20"
+                }
+              ]
+            },
+            "capacitance": {
+              "nominal": 9.5e-11
+            },
+            "capacitanceTestFrequency": 1000000.0,
+            "capacitanceTestVoltage": 0.03,
+            "capacitanceBiasVoltage": 0
+          }
+        },
+        "thermal": {
+          "operatingTemperature": {
+            "minimum": -55,
+            "maximum": 125
+          }
+        },
+        "mechanical": {
+          "length": {
+            "nominal": 0.008
+          },
+          "width": {
+            "nominal": 0.0055
+          },
+          "height": {
+            "nominal": 0.0009,
+            "minimum": 0.0008,
+            "maximum": 0.001
+          }
+        },
+        "provenance": [
+          {
+            "source": "manufacturerDatasheet",
+            "verification": "valuesReadFromSource",
+            "verificationDate": "2026-12-30",
+            "sourceName": "Bourns TBU-RSxxx-300-WH Series datasheet, REV. 12/19/22",
+            "sourceUrl": "https://www.bourns.com/docs/product-datasheets/tbu-rs.pdf",
+            "retrievedDate": "2026-12-12"
+          }
+        ]
+      }
+    }
+  },
+  "outputs": []
+}

@@ -37,7 +37,7 @@ a component of a power path. See ABT #1141 §5 for the full reasoning.
 
 **`protection` is the third member (2026-10-18).** It holds the parts that open or divert a circuit on an
 overcurrent, an overvoltage or an overtemperature rather than on command: fuses, resettable PPTC fuses, gas
-discharge tubes, spark gaps, polymer ESD suppressors, surge protective devices, fuse holders and thermal cut-offs. It does not reuse
+discharge tubes, spark gaps, polymer ESD suppressors, electronic current limiters, surge protective devices, fuse holders and thermal cut-offs. It does not reuse
 the contact model (most of these parts have no contacts). It lives in EMAS rather than a new repo because it
 sits next to its closest relative, the circuit breaker, and reuses EMAS `currentType` and
 `mechanicalBase`. Breakers themselves stay a `switch` technology: one part kind, one home. See
@@ -383,7 +383,7 @@ overtemperature, or a holder that carries a replaceable fuse link. Top-level fie
 
 **Not in this member:** circuit breakers (`switch`, technology `circuitBreaker`); fuse switch-disconnectors such as
 Littelfuse POWR-SWITCH (a switch that carries a fuse link, so `switch`); varistors, including multilayer chip varistors sold for ESD (RAS); TVS/ESD diodes and
-thyristor surge protectors (SAS), while a polymer or gap-type ESD suppressor with no junction is `esdSuppressor` here; ceramic PTC thermistors (RAS thermistor); eFuses (CTAS).
+thyristor surge protectors (SAS), while a polymer or gap-type ESD suppressor with no junction is `esdSuppressor` here; ceramic PTC thermistors (RAS thermistor); eFuses (CTAS), while a self-powered series limiter is `electronicCurrentLimiter` here.
 
 ### protection.datasheetInfo — a closed oneOf over `part.family`
 
@@ -399,6 +399,7 @@ requires `electrical`**, and that block requires the family's headline rating:
 | `gasDischargeTube` | `sparkoverElectrical` | `dcSparkoverVoltage` | surfaceMount, throughHoleRadial, throughHoleAxial, leadless |
 | `sparkGap` | `sparkoverElectrical` | `dcSparkoverVoltage` | surfaceMount, throughHoleRadial, throughHoleAxial, leadless |
 | `esdSuppressor` | `esdSuppressorElectrical` | `ratedVoltage` | surfaceMount |
+| `electronicCurrentLimiter` | `electronicCurrentLimiterElectrical` | `triggerCurrent`, `impulseWithstandVoltage` | surfaceMount |
 | `surgeProtectiveDevice` | `surgeProtectiveDeviceElectrical` | nothing (`electrical` itself optional) | dinRailModule, pluggableModule, pcbModule, panelMount, inlineModule, throughHoleRadial |
 | `fuseHolder` | `fuseHolderElectrical` | `fuseLink`, `ratedCurrent` | surfaceMount, throughHole, panelMount, inlineModule, dinRailModule, boltOn |
 | `thermalCutoff` | `thermalCutoffElectrical` | `ratedFunctioningTemperature` | throughHoleAxial, throughHoleRadial, surfaceMount, boltOn |
@@ -415,7 +416,7 @@ PEAS `datasheetInfoPartBase` (`partNumber` required, `series`, `case`, `descript
 
 | Field | Description |
 |---|---|
-| `family` | **Required.** `fuse`, `resettableFuse`, `gasDischargeTube`, `sparkGap`, `esdSuppressor`, `surgeProtectiveDevice`, `fuseHolder`, `thermalCutoff` |
+| `family` | **Required.** `fuse`, `resettableFuse`, `gasDischargeTube`, `sparkGap`, `esdSuppressor`, `electronicCurrentLimiter`, `surgeProtectiveDevice`, `fuseHolder`, `thermalCutoff` |
 | `formFactor` | Union of every family's forms (narrowed per branch, table above). `throughHole` is a board part with pins through the board whose body is neither radial nor axial (PCB fuse holders, clips) |
 | `application` | `generalPurpose`, `semiconductorProtection`, `photovoltaic`, `automotive`, `telecom`, `battery`, `mediumVoltage`, `acPower`, `dcPower`, `dataLine`, `coaxial` |
 
@@ -523,6 +524,68 @@ rated 15 V; IEC 61000-4-2 level 4):
   "esdLevel": 4 }
 ```
 
+### electronicCurrentLimiterElectrical (electronicCurrentLimiter)
+
+A solid-state current limiter in **series** with a line: a self-powered MOSFET circuit (Bourns TBU, "transient
+blocking unit", which Bourns also calls an Electronic Current Limiter). It conducts as a few ohms, trips within about
+1 µs when the line current exceeds the trigger current, blocks up to its rated impulse voltage while passing about
+1 mA, and conducts again once the voltage across it falls below the reset voltage. It blocks a surge rather than
+diverting it, so it has no surge-current rating and usually works with a GDT, varistor or TVS in shunt. It is not a
+`resettableFuse` (which trips on heating) and not an eFuse or hot-swap controller (CTAS). `part.formFactor` is
+`surfaceMount` only.
+
+All values are per channel. Fields marked *dwt* are a PEAS `dimensionWithTolerance` holding what the sheet prints
+(typ in `nominal`, min / max in `minimum` / `maximum`; a max-only value is `{"maximum": x}`). A condition field
+requires its value (`dependentRequired`).
+
+| Field | Unit | Sheet symbol | Description |
+|---|---|---|---|
+| `triggerCurrent` | A, *dwt* | I_trigger | **Required.** Line current at which the part goes from conducting to blocking |
+| `impulseWithstandVoltage` | V | V_imp | **Required.** Peak impulse voltage the tripped part blocks |
+| `impulseWithstandDuration` | s | V_imp condition | Longest pulse that rating is stated for ("less than 10 ms" = 0.01) |
+| `numberOfChannels` | — | — | Limiters in the package, one per line (single = 1, dual = 2) |
+| `polarity` | — | — | `bidirectional` or `unidirectional` (trips in one direction, a plain resistance in the other). Only as stated, never inferred |
+| `ratedVoltageAc` | V RMS | V_rms | Largest continuous AC voltage across the tripped part |
+| `dcWithstandVoltage` + `dcWithstandDuration` | V, s | V_dc | Time-limited DC withstand; each requires the other |
+| `seriesResistance` | Ω, *dwt* | R_device | Resistance of one conducting channel |
+| `resistanceMismatch` | Ω, *dwt* | R_match | Difference between the channels, as a magnitude ("±0.5 max." = `{"maximum": 0.5}`) |
+| `responseTime` | s, *dwt* | t_block | Time from exceeding the trigger current to blocking |
+| `quiescentCurrent` | A, *dwt* | I_Q | Current through the tripped part |
+| `quiescentCurrentVoltage` | V | I_Q condition | DC voltage of that measurement |
+| `resetVoltage` | V, *dwt* | V_reset | Voltage across the part below which it conducts again (forward mode where two are printed) |
+| `resetVoltageReverse` | V, *dwt* | V_reset, reverse mode | Only where the sheet prints both modes |
+| `esdVoltageContact` | V | ESD | IEC 61000-4-2 contact withstand, as `esdSuppressor`. Not an HBM rating |
+| `lineVoltageMonitor` | — | V_ss, V_to, I_ss | Second trip mechanism on the line voltage, below |
+| `integratedClamp` | — | V_WM, V_BR, I_D, V_C, C_D | Built-in shunt clamp to ground, below |
+
+**`lineVoltageMonitor`** (closed; TBU-PL): `supplyVoltage` (V, *dwt*, **required**, V_ss relative to V_dd, signed),
+`thresholdOffsetVoltage` (V, *dwt*, signed) with `thresholdOffsetSupplyVoltage` (V) and `thresholdOffsetFrequency`
+(Hz), `supplyCurrent` (A, *dwt*) with `supplyCurrentVoltage` (V). A part with this block has supply pins, so it does
+not replace a part without it.
+
+**`integratedClamp`** (closed; TBU-RS): `positive` and `negative` (both **required**, because the two sides differ),
+`capacitance` (F, *dwt*) with `capacitanceTestFrequency` (Hz), `capacitanceTestVoltage` (V) and
+`capacitanceBiasVoltage` (V). Each side holds positive magnitudes: `workingVoltage` (V, **required**),
+`breakdownVoltage` (V, *dwt*) with `breakdownVoltageCurrent` (A), `leakageCurrent` (A, *dwt*, at `workingVoltage`)
+and `clampingVoltages[]` of `{voltage (dwt), current, waveform}`; `waveform` is the PEAS `surgeWaveform` and is
+absent when the sheet prints none.
+
+Thermal resistance and maximum junction temperature are printed on most of these sheets but have no field: the
+protection `thermal` block holds only the operating and storage temperature ranges.
+
+Worked example, Bourns TBU-PL085-200-WH (abridged):
+
+```json
+"electrical": { "numberOfChannels": 2, "polarity": "bidirectional",
+  "triggerCurrent": { "nominal": 0.3, "minimum": 0.2, "maximum": 0.4 },
+  "impulseWithstandVoltage": 850, "impulseWithstandDuration": 0.01, "ratedVoltageAc": 425,
+  "seriesResistance": { "nominal": 50, "minimum": 40, "maximum": 55 },
+  "resistanceMismatch": { "nominal": 0.5, "maximum": 1.0 },
+  "resetVoltage": { "nominal": 20, "minimum": 15, "maximum": 25 },
+  "resetVoltageReverse": { "nominal": 17, "minimum": 12, "maximum": 22 },
+  "lineVoltageMonitor": { "supplyVoltage": { "minimum": -180, "maximum": -20 } } }
+```
+
 ### surgeProtectiveDeviceElectrical
 
 `iecTestClass` (`I`, `II`, `III`, `I+II`), `ulType` (`1`–`4`), `maximumContinuousOperatingVoltage` (U_c, V) +
@@ -582,6 +645,10 @@ Example: `examples/09_protection_thermal_cutoff_multicomp_mp001618.json` (Multic
 | `08_protection_fuse_holder_schurter_ogn.json` | Schurter OGN 0031.8201, 5 × 20 mm THT holder | Schurter OGN datasheet 01.09.2025 |
 | `09_protection_thermal_cutoff_multicomp_mp001618.json` | Multicomp Pro MP001618, 73 °C 15 A thermal fuse | Multicomp Pro BTT datasheet V1.0 16/12/19 |
 | `10_protection_esd_suppressor_nic_nxed0402s15x501trf.json` | NIC NXED0402S15X501TRF, 0402 polymer ESD suppressor, 0.05 pF, 15 V | NIC NXED Series datasheet (catalogue pp. 68–69) |
+| `11_protection_electronic_current_limiter_bourns_tbu_ca050_300_wh.json` | Bourns TBU-CA050-300-WH, single bidirectional limiter, 500 V, 0.3 A | Bourns TBU-CA datasheet REV. 07/25 |
+| `12_protection_electronic_current_limiter_bourns_tbu_dt085_300_wh.json` | Bourns TBU-DT085-300-WH, dual unidirectional limiter with matched channels, 850 V, 0.3 A | Bourns TBU-DT datasheet REV. 02/19 |
+| `13_protection_electronic_current_limiter_bourns_tbu_pl085_200_wh.json` | Bourns TBU-PL085-200-WH, dual bidirectional limiter with `lineVoltageMonitor`, 850 V, 0.2 A | Bourns TBU-PL datasheet REV. 12/21 |
+| `14_protection_electronic_current_limiter_bourns_tbu_rs085_300_wh.json` | Bourns TBU-RS085-300-WH, dual RS-485 limiter with `integratedClamp`, 850 V, 0.3 A | Bourns TBU-RSxxx-300-WH datasheet REV. 12/19/22 |
 
 The `inputs` of each example are labelled illustrative design points; only the `protection` body is part data.
 

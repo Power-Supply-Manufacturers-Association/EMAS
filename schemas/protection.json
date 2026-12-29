@@ -3,7 +3,7 @@
     "$id": "https://psma.com/emas/protection.json",
     "$comment": "SPDX-License-Identifier: MIT",
     "title": "protection",
-    "description": "Circuit-protection component data: passive and electromechanical parts whose job is to open or divert a circuit under an overcurrent, an overvoltage or an overtemperature, rather than to switch it on command, plus the holders that carry replaceable fuse links. The presence of the 'protection' field at the top level of an EMAS (or PEAS) document discriminates the device kind -- there is no deviceType property. Inside the kind, `part.family` is a pinned discriminator over a closed oneOf: fuse, resettableFuse (PPTC), gasDischargeTube, sparkGap, esdSuppressor, surgeProtectiveDevice, fuseHolder and thermalCutoff. Once a part is sourced, every family except surgeProtectiveDevice must state its headline rating (see each electrical block). Circuit breakers are NOT a family here: they live in switch.json as technology 'circuitBreaker' (a switch with a trip release, whose IEC curve letter is trip.curveClass), and one part kind has one home. Fuse switch-disconnectors (a switch that carries a fuse link, e.g. Littelfuse POWR-SWITCH) are switches too, not fuse holders. Varistors (including multilayer chip varistors sold for ESD) stay in RAS, TVS/ESD diodes in SAS diode (a semiconductor junction; a polymer or gap-type ESD suppressor with no junction is the esdSuppressor family here), thyristor surge protectors (TSPD/TISP) in SAS, ceramic PTC thermistors in RAS thermistor. Ratings are SI (A, V, Ohm, F, s, A^2*s, V/s, W); temperatures are in Celsius, as in every PEAS thermal block.",
+    "description": "Circuit-protection component data: passive and electromechanical parts whose job is to open or divert a circuit under an overcurrent, an overvoltage or an overtemperature, rather than to switch it on command, plus the holders that carry replaceable fuse links. The presence of the 'protection' field at the top level of an EMAS (or PEAS) document discriminates the device kind -- there is no deviceType property. Inside the kind, `part.family` is a pinned discriminator over a closed oneOf: fuse, resettableFuse (PPTC), gasDischargeTube, sparkGap, esdSuppressor, electronicCurrentLimiter, surgeProtectiveDevice, fuseHolder and thermalCutoff. Once a part is sourced, every family except surgeProtectiveDevice must state its headline rating (see each electrical block). Circuit breakers are NOT a family here: they live in switch.json as technology 'circuitBreaker' (a switch with a trip release, whose IEC curve letter is trip.curveClass), and one part kind has one home. Fuse switch-disconnectors (a switch that carries a fuse link, e.g. Littelfuse POWR-SWITCH) are switches too, not fuse holders. Varistors (including multilayer chip varistors sold for ESD) stay in RAS, TVS/ESD diodes in SAS diode (a semiconductor junction; a polymer or gap-type ESD suppressor with no junction is the esdSuppressor family here), thyristor surge protectors (TSPD/TISP) in SAS, ceramic PTC thermistors in RAS thermistor, controller ICs that drive or contain a supply switch (eFuses, hot-swap controllers) in CTAS (a self-powered series limiter with no supply or control pin for its current trip is the electronicCurrentLimiter family here). Ratings are SI (A, V, Ohm, F, s, A^2*s, V/s, W); temperatures are in Celsius, as in every PEAS thermal block.",
     "type": "object",
     "additionalProperties": false,
     "properties": {
@@ -50,7 +50,7 @@
     "$defs": {
         "family": {
             "title": "protectionFamily",
-            "description": "The protection family -- what physical mechanism protects. 'fuse': a one-shot fusible element that melts on overcurrent (cartridge, SMD chip, blade, industrial gG/aR links). 'resettableFuse': a polymeric positive-temperature-coefficient device (PPTC, 'polyfuse', 'PolySwitch', 'Multifuse') that trips to a high-resistance state on overcurrent and resets when the fault is removed -- NOT a ceramic PTC thermistor, which is RAS thermistor. 'gasDischargeTube': a sealed gas-filled arrester (GDT) that sparks over above its DC breakdown and crowbars the line. 'sparkGap': an open or encapsulated air/printed spark gap with no fill gas. 'esdSuppressor': a polymer (voltage-variable) or thin-film ESD suppressor for data lines -- a composite of conductive particles in a resin, or a micro gap, between two electrodes (NIC NXED, Littelfuse PulseGuard) -- that is an open circuit of sub-picofarad capacitance at its rated voltage, triggers under an IEC 61000-4-2 discharge and clamps it; it is rated by that discharge, not by a surge current. NOT a semiconductor ESD diode (SAS diode) and NOT a multilayer varistor (RAS varistor). 'surgeProtectiveDevice': an assembled SPD module (IEC 61643-11 / UL 1449) built from one or more protective elements and rated as a whole. 'fuseHolder': a holder, clip pair, block or carrier that accepts a replaceable fuse link and is rated as a holder (IEC 60127-6 / UL 4248); it contains no fusible element. 'thermalCutoff': a thermal cut-off / thermal fuse (TCO, IEC 60691 / UL 60691) that opens on OVERTEMPERATURE at its rated functioning temperature, whatever the current -- an organic-pellet, fusible-alloy or bimetal device.",
+            "description": "The protection family -- what physical mechanism protects. 'fuse': a one-shot fusible element that melts on overcurrent (cartridge, SMD chip, blade, industrial gG/aR links). 'resettableFuse': a polymeric positive-temperature-coefficient device (PPTC, 'polyfuse', 'PolySwitch', 'Multifuse') that trips to a high-resistance state on overcurrent and resets when the fault is removed -- NOT a ceramic PTC thermistor, which is RAS thermistor. 'gasDischargeTube': a sealed gas-filled arrester (GDT) that sparks over above its DC breakdown and crowbars the line. 'sparkGap': an open or encapsulated air/printed spark gap with no fill gas. 'esdSuppressor': a polymer (voltage-variable) or thin-film ESD suppressor for data lines -- a composite of conductive particles in a resin, or a micro gap, between two electrodes (NIC NXED, Littelfuse PulseGuard) -- that is an open circuit of sub-picofarad capacitance at its rated voltage, triggers under an IEC 61000-4-2 discharge and clamps it; it is rated by that discharge, not by a surge current. NOT a semiconductor ESD diode (SAS diode) and NOT a multilayer varistor (RAS varistor). 'electronicCurrentLimiter': a solid-state series current limiter -- a self-powered MOSFET circuit placed in series with a line (Bourns TBU 'transient blocking unit', which Bourns also calls an Electronic Current Limiter, ECL) -- that conducts as a small resistance, trips within about 1 us when the line current exceeds its trigger current, then blocks up to its rated impulse voltage while passing only a quiescent current, and conducts again when the voltage across it falls below its reset voltage. NOT a resettableFuse (it trips on instantaneous current, not on heating), NOT a shunt device (it blocks a surge, it does not divert it), and NOT an eFuse or hot-swap controller (CTAS), which is a supply-rail IC. 'surgeProtectiveDevice': an assembled SPD module (IEC 61643-11 / UL 1449) built from one or more protective elements and rated as a whole. 'fuseHolder': a holder, clip pair, block or carrier that accepts a replaceable fuse link and is rated as a holder (IEC 60127-6 / UL 4248); it contains no fusible element. 'thermalCutoff': a thermal cut-off / thermal fuse (TCO, IEC 60691 / UL 60691) that opens on OVERTEMPERATURE at its rated functioning temperature, whatever the current -- an organic-pellet, fusible-alloy or bimetal device.",
             "type": "string",
             "enum": [
                 "fuse",
@@ -58,6 +58,7 @@
                 "gasDischargeTube",
                 "sparkGap",
                 "esdSuppressor",
+                "electronicCurrentLimiter",
                 "surgeProtectiveDevice",
                 "fuseHolder",
                 "thermalCutoff"
@@ -106,7 +107,7 @@
         },
         "datasheetInfo": {
             "title": "protectionDatasheetInfo",
-            "description": "All information extracted from the protection-part datasheet. `part` is always required. The shape of `electrical` is fixed by `part.family` through the closed oneOf below -- every branch pins the family const, so a record can match exactly one branch and the wrong block is rejected rather than misread. Every family branch except surgeProtectiveDevice also requires `electrical`, whose own required list names the family's headline rating (fuse ratedCurrent, resettableFuse holdCurrent, gasDischargeTube/sparkGap dcSparkoverVoltage, esdSuppressor ratedVoltage, fuseHolder fuseLink + ratedCurrent, thermalCutoff ratedFunctioningTemperature): a sourced protection part without it cannot be selected. The pre-sourcing seed (`protection: {}`) carries no datasheetInfo and is unaffected.",
+            "description": "All information extracted from the protection-part datasheet. `part` is always required. The shape of `electrical` is fixed by `part.family` through the closed oneOf below -- every branch pins the family const, so a record can match exactly one branch and the wrong block is rejected rather than misread. Every family branch except surgeProtectiveDevice also requires `electrical`, whose own required list names the family's headline rating (fuse ratedCurrent, resettableFuse holdCurrent, gasDischargeTube/sparkGap dcSparkoverVoltage, esdSuppressor ratedVoltage, electronicCurrentLimiter triggerCurrent + impulseWithstandVoltage, fuseHolder fuseLink + ratedCurrent, thermalCutoff ratedFunctioningTemperature): a sourced protection part without it cannot be selected. The pre-sourcing seed (`protection: {}`) carries no datasheetInfo and is unaffected.",
             "type": "object",
             "additionalProperties": false,
             "properties": {
@@ -257,6 +258,29 @@
                         },
                         "electrical": {
                             "$ref": "#/$defs/esdSuppressorElectrical"
+                        }
+                    },
+                    "required": [
+                        "electrical"
+                    ]
+                },
+                {
+                    "title": "electronicCurrentLimiterDatasheetInfo",
+                    "properties": {
+                        "part": {
+                            "properties": {
+                                "family": {
+                                    "const": "electronicCurrentLimiter"
+                                },
+                                "formFactor": {
+                                    "enum": [
+                                        "surfaceMount"
+                                    ]
+                                }
+                            }
+                        },
+                        "electrical": {
+                            "$ref": "#/$defs/electronicCurrentLimiterElectrical"
                         }
                     },
                     "required": [
@@ -984,6 +1008,274 @@
                 ],
                 "leakageCurrentVoltage": [
                     "leakageCurrent"
+                ]
+            }
+        },
+        "lineVoltageMonitor": {
+            "title": "lineVoltageMonitor",
+            "description": "Second trip mechanism of an electronicCurrentLimiter that also watches the line voltage against a supply pin (Bourns TBU-PL: 'if the voltage on the line drops below Vss then the voltage will trigger the device to switch to the blocking state', whatever the current). A part with this block has supply pins and is not a drop-in for a part without it. Voltages here are signed, as printed.",
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "supplyVoltage": {
+                    "description": "Operating range of the monitor's supply V_ss relative to V_dd, in V, signed (TBU-PL '-180 min., -20 max.' = {minimum -180, maximum -20}). A PEAS dimensionWithTolerance: the printed typical in nominal, the printed minimum / maximum in minimum / maximum; a value the sheet prints only in its Max. column is written {\"maximum\": x} alone, never as a nominal. Resolve with resolve_dimensional_values (PEAS DimensionJson.hpp), never by reading a key.",
+                    "$ref": "https://psma.com/peas/utils.json#/$defs/dimensionWithTolerance"
+                },
+                "thresholdOffsetVoltage": {
+                    "description": "Threshold offset V_to: V_ss minus the line voltage at which the part switches to blocking, in V, signed (TBU-PL '-1.0 min., 0.2 max.'). A PEAS dimensionWithTolerance: the printed typical in nominal, the printed minimum / maximum in minimum / maximum; a value the sheet prints only in its Max. column is written {\"maximum\": x} alone, never as a nominal. Resolve with resolve_dimensional_values (PEAS DimensionJson.hpp), never by reading a key.",
+                    "$ref": "https://psma.com/peas/utils.json#/$defs/dimensionWithTolerance"
+                },
+                "thresholdOffsetSupplyVoltage": {
+                    "description": "V_ss at which thresholdOffsetVoltage is stated, in V, signed (TBU-PL -50). Absent = not printed.",
+                    "type": "number"
+                },
+                "thresholdOffsetFrequency": {
+                    "description": "Frequency of the voltage applied to measure thresholdOffsetVoltage, in Hz (TBU-PL '60 Hz applied voltage' = 60). Absent = not printed.",
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                },
+                "supplyCurrent": {
+                    "description": "Operating current I_ss drawn from the supply, in A (TBU-PL 100 uA typ. = {nominal 1e-4}). A PEAS dimensionWithTolerance: the printed typical in nominal, the printed minimum / maximum in minimum / maximum; a value the sheet prints only in its Max. column is written {\"maximum\": x} alone, never as a nominal. Resolve with resolve_dimensional_values (PEAS DimensionJson.hpp), never by reading a key.",
+                    "$ref": "https://psma.com/peas/utils.json#/$defs/dimensionWithTolerance"
+                },
+                "supplyCurrentVoltage": {
+                    "description": "V_ss at which supplyCurrent is stated, in V, signed (TBU-PL -50). Absent = not printed.",
+                    "type": "number"
+                }
+            },
+            "required": [
+                "supplyVoltage"
+            ],
+            "dependentRequired": {
+                "thresholdOffsetSupplyVoltage": [
+                    "thresholdOffsetVoltage"
+                ],
+                "thresholdOffsetFrequency": [
+                    "thresholdOffsetVoltage"
+                ],
+                "supplyCurrentVoltage": [
+                    "supplyCurrent"
+                ]
+            }
+        },
+        "integratedClampSide": {
+            "title": "integratedClampSide",
+            "description": "One polarity of an integratedClamp. Every value is a positive magnitude; the polarity is the key that holds this object (positive / negative), so a sheet that prints '-7 V' is recorded as 7 under negative.",
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "workingVoltage": {
+                    "description": "Largest working voltage of the line in this polarity, in V (TBU-RS V_WM '12 or -7' = 12 positive, 7 negative). Counterpart of SAS diode standoffVoltage.",
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                },
+                "breakdownVoltage": {
+                    "description": "Breakdown voltage V_BR of the clamp, in V, at breakdownVoltageCurrent (TBU-RS '13.3 min.' = {minimum 13.3}). A PEAS dimensionWithTolerance: the printed typical in nominal, the printed minimum / maximum in minimum / maximum; a value the sheet prints only in its Max. column is written {\"maximum\": x} alone, never as a nominal. Resolve with resolve_dimensional_values (PEAS DimensionJson.hpp), never by reading a key.",
+                    "$ref": "https://psma.com/peas/utils.json#/$defs/dimensionWithTolerance"
+                },
+                "breakdownVoltageCurrent": {
+                    "description": "Test current of breakdownVoltage, in A (TBU-RS 1 mA = 1e-3). Absent = not printed.",
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                },
+                "leakageCurrent": {
+                    "description": "Leakage current I_D of the clamp at workingVoltage, in A (TBU-RS 1 uA max. = {maximum 1e-6}). A PEAS dimensionWithTolerance: the printed typical in nominal, the printed minimum / maximum in minimum / maximum; a value the sheet prints only in its Max. column is written {\"maximum\": x} alone, never as a nominal. Resolve with resolve_dimensional_values (PEAS DimensionJson.hpp), never by reading a key.",
+                    "$ref": "https://psma.com/peas/utils.json#/$defs/dimensionWithTolerance"
+                },
+                "clampingVoltages": {
+                    "description": "Clamping-voltage lines, one per printed test current.",
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                            "voltage": {
+                                "description": "Clamping voltage V_C at `current`, in V (TBU-RS '26 max.' at 17 A = {maximum 26}). A PEAS dimensionWithTolerance: the printed typical in nominal, the printed minimum / maximum in minimum / maximum; a value the sheet prints only in its Max. column is written {\"maximum\": x} alone, never as a nominal. Resolve with resolve_dimensional_values (PEAS DimensionJson.hpp), never by reading a key.",
+                                "$ref": "https://psma.com/peas/utils.json#/$defs/dimensionWithTolerance"
+                            },
+                            "current": {
+                                "description": "Test current, in A.",
+                                "type": "number",
+                                "exclusiveMinimum": 0
+                            },
+                            "waveform": {
+                                "description": "Impulse the current is applied with, from the shared PEAS vocabulary (TBU-RS '17 A (8/20 pulse)'). Absent = the sheet prints a current without a waveform (TBU-RS '@ 1 A').",
+                                "$ref": "https://psma.com/peas/utils.json#/$defs/surgeWaveform"
+                            }
+                        },
+                        "required": [
+                            "voltage",
+                            "current"
+                        ]
+                    }
+                }
+            },
+            "required": [
+                "workingVoltage"
+            ],
+            "dependentRequired": {
+                "breakdownVoltageCurrent": [
+                    "breakdownVoltage"
+                ]
+            }
+        },
+        "integratedClamp": {
+            "title": "integratedClamp",
+            "description": "Shunt overvoltage clamp built into an electronicCurrentLimiter, from the protected side of each channel to ground (Bourns TBU-RS: 'integrated dual channel Transient Blocking Unit overcurrent device and TVS overvoltage protector'). Its working voltage limits the line the part can be used on, far below impulseWithstandVoltage. The two polarities are recorded apart because they differ (RS-485: +12 V / -7 V). A stand-alone TVS diode stays in SAS diode.",
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "positive": {
+                    "description": "Clamp for a line positive to ground.",
+                    "$ref": "#/$defs/integratedClampSide"
+                },
+                "negative": {
+                    "description": "Clamp for a line negative to ground.",
+                    "$ref": "#/$defs/integratedClampSide"
+                },
+                "capacitance": {
+                    "description": "Junction capacitance C_D of the clamp, in F (TBU-RS '95 pF typ.' = {nominal 9.5e-11}). A PEAS dimensionWithTolerance: the printed typical in nominal, the printed minimum / maximum in minimum / maximum; a value the sheet prints only in its Max. column is written {\"maximum\": x} alone, never as a nominal. Resolve with resolve_dimensional_values (PEAS DimensionJson.hpp), never by reading a key.",
+                    "$ref": "https://psma.com/peas/utils.json#/$defs/dimensionWithTolerance"
+                },
+                "capacitanceTestFrequency": {
+                    "description": "Test frequency of capacitance, in Hz (same name as sparkoverElectrical). Absent = not printed.",
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                },
+                "capacitanceTestVoltage": {
+                    "description": "Test-signal amplitude of capacitance, in V, as printed (TBU-RS 'V_OSC = 30 mV' = 0.03). Absent = not printed.",
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                },
+                "capacitanceBiasVoltage": {
+                    "description": "DC bias at which capacitance is stated, in V (TBU-RS 0). Absent = not printed.",
+                    "type": "number"
+                }
+            },
+            "required": [
+                "positive",
+                "negative"
+            ],
+            "dependentRequired": {
+                "capacitanceTestFrequency": [
+                    "capacitance"
+                ],
+                "capacitanceTestVoltage": [
+                    "capacitance"
+                ],
+                "capacitanceBiasVoltage": [
+                    "capacitance"
+                ]
+            }
+        },
+        "electronicCurrentLimiterElectrical": {
+            "title": "electronicCurrentLimiterElectrical",
+            "description": "Ratings of a solid-state series current limiter (family electronicCurrentLimiter), per channel. `triggerCurrent` and `impulseWithstandVoltage` are required: every sheet read prints both, and they are the two selection keys (the largest line current that must pass, the largest surge that must be blocked). Each measured value carries its test condition beside it; a condition field requires the value it qualifies.",
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "numberOfChannels": {
+                    "description": "Independent limiters in the package, one per line ('single' = 1, 'dual' = 2), dimensionless. Same name as AAS. All other electrical values are per channel. Absent = not stated.",
+                    "type": "integer",
+                    "minimum": 1
+                },
+                "polarity": {
+                    "description": "Current direction the limiter acts on: 'bidirectional' trips and blocks in both; 'unidirectional' trips in one only and is a plain resistance in the other (TBU-DT: 'no current limiting exists in the opposite polarity'). Same name and values as SAS diode polarity. Recorded only where the sheet states it for the part; never inferred from a part number. Absent = not stated or stated inconsistently (no default).",
+                    "type": "string",
+                    "enum": [
+                        "unidirectional",
+                        "bidirectional"
+                    ]
+                },
+                "triggerCurrent": {
+                    "description": "Trigger current I_trigger: line current at which the part goes from conducting to blocking, in A (TBU-CAxxx-300 '300 / 450 / 600 mA' = {minimum 0.3, nominal 0.45, maximum 0.6}). The minimum is the largest current that is certain to pass, the maximum the largest that can reach the load. A PEAS dimensionWithTolerance: the printed typical in nominal, the printed minimum / maximum in minimum / maximum; a value the sheet prints only in its Max. column is written {\"maximum\": x} alone, never as a nominal. Resolve with resolve_dimensional_values (PEAS DimensionJson.hpp), never by reading a key.",
+                    "$ref": "https://psma.com/peas/utils.json#/$defs/dimensionWithTolerance"
+                },
+                "impulseWithstandVoltage": {
+                    "description": "Peak impulse voltage V_imp the tripped part blocks, in V, for pulses no longer than impulseWithstandDuration (TBU-CA050 500 V). An absolute maximum rating: above it the part is damaged and a shunt device must take over.",
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                },
+                "impulseWithstandDuration": {
+                    "description": "Longest pulse impulseWithstandVoltage is stated for, in s ('duration less than 10 ms' = 0.01). Absent = the sheet prints no duration.",
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                },
+                "ratedVoltageAc": {
+                    "description": "Largest AC voltage V_rms the tripped part withstands continuously, in V RMS (TBU-CA050 250 V). Same name as fuseElectrical.",
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                },
+                "dcWithstandVoltage": {
+                    "description": "Peak DC voltage V_dc the tripped part withstands for no longer than dcWithstandDuration, in V (TBU-DB-Q 450 V for less than 1 hour). A time-limited rating, so the duration is required with it.",
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                },
+                "dcWithstandDuration": {
+                    "description": "Longest time dcWithstandVoltage may be applied, in s ('less than 1 hour' = 3600).",
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                },
+                "seriesResistance": {
+                    "description": "Series resistance R_device of one conducting channel, in Ohm (TBU-CA050-300 '5.6 typ., 6.5 max.'). A PEAS dimensionWithTolerance: the printed typical in nominal, the printed minimum / maximum in minimum / maximum; a value the sheet prints only in its Max. column is written {\"maximum\": x} alone, never as a nominal. Resolve with resolve_dimensional_values (PEAS DimensionJson.hpp), never by reading a key.",
+                    "$ref": "https://psma.com/peas/utils.json#/$defs/dimensionWithTolerance"
+                },
+                "resistanceMismatch": {
+                    "description": "Resistance difference R_match between the channels of one package, in Ohm, as a magnitude: '-0.5 min., +0.5 max.' and '+/-0.5' in the Max. column are both {maximum 0.5}; TBU-PL '+/-0.5 typ., +/-1.0 max.' = {nominal 0.5, maximum 1.0}. A PEAS dimensionWithTolerance: the printed typical in nominal, the printed minimum / maximum in minimum / maximum; a value the sheet prints only in its Max. column is written {\"maximum\": x} alone, never as a nominal. Resolve with resolve_dimensional_values (PEAS DimensionJson.hpp), never by reading a key.",
+                    "$ref": "https://psma.com/peas/utils.json#/$defs/dimensionWithTolerance"
+                },
+                "responseTime": {
+                    "description": "Time t_block for the part to go from conducting to blocking once the trigger current is exceeded, in s (1 us = 1e-6; TBU-CA prints it in the Max. column, TBU-DF in the Typ. column). A PEAS dimensionWithTolerance: the printed typical in nominal, the printed minimum / maximum in minimum / maximum; a value the sheet prints only in its Max. column is written {\"maximum\": x} alone, never as a nominal. Resolve with resolve_dimensional_values (PEAS DimensionJson.hpp), never by reading a key.",
+                    "$ref": "https://psma.com/peas/utils.json#/$defs/dimensionWithTolerance"
+                },
+                "quiescentCurrent": {
+                    "description": "Current I_Q through the tripped part at quiescentCurrentVoltage, in A (TBU-CA '0.25 / 0.50 / 1.00 mA'). A PEAS dimensionWithTolerance: the printed typical in nominal, the printed minimum / maximum in minimum / maximum; a value the sheet prints only in its Max. column is written {\"maximum\": x} alone, never as a nominal. Resolve with resolve_dimensional_values (PEAS DimensionJson.hpp), never by reading a key.",
+                    "$ref": "https://psma.com/peas/utils.json#/$defs/dimensionWithTolerance"
+                },
+                "quiescentCurrentVoltage": {
+                    "description": "DC circuit voltage at which quiescentCurrent is stated, in V (50 on the TBU sheets). Absent = not printed.",
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                },
+                "resetVoltage": {
+                    "description": "Voltage V_reset across the tripped part below which it conducts again, in V (TBU-CA '12 / 16 / 20 V'). A line whose DC bias stays above it does not reset. Where the sheet prints two modes this is the forward mode. A PEAS dimensionWithTolerance: the printed typical in nominal, the printed minimum / maximum in minimum / maximum; a value the sheet prints only in its Max. column is written {\"maximum\": x} alone, never as a nominal. Resolve with resolve_dimensional_values (PEAS DimensionJson.hpp), never by reading a key.",
+                    "$ref": "https://psma.com/peas/utils.json#/$defs/dimensionWithTolerance"
+                },
+                "resetVoltageReverse": {
+                    "description": "V_reset in the reverse mode, in V, only where the sheet prints forward and reverse apart (TBU-PL '12 / 17 / 22 V' against '15 / 20 / 25 V' forward). Absent = one value printed, held in resetVoltage. A PEAS dimensionWithTolerance: the printed typical in nominal, the printed minimum / maximum in minimum / maximum; a value the sheet prints only in its Max. column is written {\"maximum\": x} alone, never as a nominal. Resolve with resolve_dimensional_values (PEAS DimensionJson.hpp), never by reading a key.",
+                    "$ref": "https://psma.com/peas/utils.json#/$defs/dimensionWithTolerance"
+                },
+                "esdVoltageContact": {
+                    "description": "IEC 61000-4-2 contact-discharge withstand rating, in V, as the sheet states it for the part (TBU-RS '+/-2 kV' = 2000). Same name and meaning as esdSuppressorElectrical. A human-body-model (HBM) rating is a different test and is not written here.",
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                },
+                "lineVoltageMonitor": {
+                    "description": "Voltage-triggered second trip mechanism. Absent = the part has none, or none is stated.",
+                    "$ref": "#/$defs/lineVoltageMonitor"
+                },
+                "integratedClamp": {
+                    "description": "Built-in shunt overvoltage clamp. Absent = the part has none, or none is stated.",
+                    "$ref": "#/$defs/integratedClamp"
+                }
+            },
+            "required": [
+                "triggerCurrent",
+                "impulseWithstandVoltage"
+            ],
+            "dependentRequired": {
+                "dcWithstandVoltage": [
+                    "dcWithstandDuration"
+                ],
+                "dcWithstandDuration": [
+                    "dcWithstandVoltage"
+                ],
+                "quiescentCurrentVoltage": [
+                    "quiescentCurrent"
+                ],
+                "resetVoltageReverse": [
+                    "resetVoltage"
                 ]
             }
         },
