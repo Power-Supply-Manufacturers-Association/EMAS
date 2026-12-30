@@ -205,7 +205,7 @@
                     ]
                 },
                 {
-                    "description": "Protection-specific requirements. `allowedFamilies` is required: a protection selection always starts from the mechanism (one-shot fuse, resettable PPTC, sparkover arrester, polymer ESD suppressor, solid-state series current limiter, SPD module, fuse holder, thermal cut-off), and the families are not substitutes for one another. The shared contact-set fields above (contactForm, minimumSwitchedCurrent, ...) do not apply to protection parts and should be left absent.",
+                    "description": "Protection-specific requirements. `allowedFamilies` is required: a protection selection always starts from the mechanism (one-shot fuse, resettable PPTC, sparkover arrester, polymer ESD suppressor, solid-state series current limiter, Zener clamp with a series PPTC, SPD module, fuse holder, thermal cut-off), and the families are not substitutes for one another. The shared contact-set fields above (contactForm, minimumSwitchedCurrent, ...) do not apply to protection parts and should be left absent.",
                     "properties": {
                         "deviceType": {
                             "const": "protection"

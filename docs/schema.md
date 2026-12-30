@@ -37,7 +37,7 @@ a component of a power path. See ABT #1141 §5 for the full reasoning.
 
 **`protection` is the third member (2026-10-18).** It holds the parts that open or divert a circuit on an
 overcurrent, an overvoltage or an overtemperature rather than on command: fuses, resettable PPTC fuses, gas
-discharge tubes, spark gaps, polymer ESD suppressors, electronic current limiters, surge protective devices, fuse holders and thermal cut-offs. It does not reuse
+discharge tubes, spark gaps, polymer ESD suppressors, electronic current limiters, polymer-protected Zener clamps, surge protective devices, fuse holders and thermal cut-offs. It does not reuse
 the contact model (most of these parts have no contacts). It lives in EMAS rather than a new repo because it
 sits next to its closest relative, the circuit breaker, and reuses EMAS `currentType` and
 `mechanicalBase`. Breakers themselves stay a `switch` technology: one part kind, one home. See
@@ -383,7 +383,7 @@ overtemperature, or a holder that carries a replaceable fuse link. Top-level fie
 
 **Not in this member:** circuit breakers (`switch`, technology `circuitBreaker`); fuse switch-disconnectors such as
 Littelfuse POWR-SWITCH (a switch that carries a fuse link, so `switch`); varistors, including multilayer chip varistors sold for ESD (RAS); TVS/ESD diodes and
-thyristor surge protectors (SAS), while a polymer or gap-type ESD suppressor with no junction is `esdSuppressor` here; ceramic PTC thermistors (RAS thermistor); eFuses (CTAS), while a self-powered series limiter is `electronicCurrentLimiter` here.
+thyristor surge protectors (SAS), while a polymer or gap-type ESD suppressor with no junction is `esdSuppressor` here; ceramic PTC thermistors (RAS thermistor); eFuses (CTAS), while a self-powered series limiter is `electronicCurrentLimiter` here; Zener diodes (SAS diode), while a Zener clamp sold in one package with a series PPTC layer is `polymerProtectedZener` here.
 
 ### protection.datasheetInfo — a closed oneOf over `part.family`
 
@@ -400,6 +400,7 @@ requires `electrical`**, and that block requires the family's headline rating:
 | `sparkGap` | `sparkoverElectrical` | `dcSparkoverVoltage` | surfaceMount, throughHoleRadial, throughHoleAxial, leadless |
 | `esdSuppressor` | `esdSuppressorElectrical` | `ratedVoltage` | surfaceMount |
 | `electronicCurrentLimiter` | `electronicCurrentLimiterElectrical` | `triggerCurrent`, `impulseWithstandVoltage` | surfaceMount |
+| `polymerProtectedZener` | `polymerProtectedZenerElectrical` | `breakdownVoltage`, `holdCurrent` | surfaceMount |
 | `surgeProtectiveDevice` | `surgeProtectiveDeviceElectrical` | nothing (`electrical` itself optional) | dinRailModule, pluggableModule, pcbModule, panelMount, inlineModule, throughHoleRadial |
 | `fuseHolder` | `fuseHolderElectrical` | `fuseLink`, `ratedCurrent` | surfaceMount, throughHole, panelMount, inlineModule, dinRailModule, boltOn |
 | `thermalCutoff` | `thermalCutoffElectrical` | `ratedFunctioningTemperature` | throughHoleAxial, throughHoleRadial, surfaceMount, boltOn |
@@ -416,7 +417,7 @@ PEAS `datasheetInfoPartBase` (`partNumber` required, `series`, `case`, `descript
 
 | Field | Description |
 |---|---|
-| `family` | **Required.** `fuse`, `resettableFuse`, `gasDischargeTube`, `sparkGap`, `esdSuppressor`, `electronicCurrentLimiter`, `surgeProtectiveDevice`, `fuseHolder`, `thermalCutoff` |
+| `family` | **Required.** `fuse`, `resettableFuse`, `gasDischargeTube`, `sparkGap`, `esdSuppressor`, `electronicCurrentLimiter`, `polymerProtectedZener`, `surgeProtectiveDevice`, `fuseHolder`, `thermalCutoff` |
 | `formFactor` | Union of every family's forms (narrowed per branch, table above). `throughHole` is a board part with pins through the board whose body is neither radial nor axial (PCB fuse holders, clips) |
 | `application` | `generalPurpose`, `semiconductorProtection`, `photovoltaic`, `automotive`, `telecom`, `battery`, `mediumVoltage`, `acPower`, `dcPower`, `dataLine`, `coaxial` |
 
@@ -586,6 +587,68 @@ Worked example, Bourns TBU-PL085-200-WH (abridged):
   "lineVoltageMonitor": { "supplyVoltage": { "minimum": -180, "maximum": -20 } } }
 ```
 
+### polymerProtectedZenerElectrical (polymerProtectedZener)
+
+A Zener diode clamp with a polymeric PTC (PPTC) layer **in series**, in one package (Littelfuse PolyZen: "polymer-enhanced,
+precision Zener diode micro-assemblies" in which "the Zener diode is thermally coupled to a resistively non-linear
+PPTC (Polymer Positive Temperature Coefficient) layer" that "is electrically in series between VIN and the
+diode-clamped VOUT"). The Zener clamps the output; under a sustained overvoltage or a reversed input the PPTC layer
+trips and the part resets when the fault is removed. It is rated both as a clamp and as a resettable fuse, so it is
+not a `resettableFuse` (a series element with no clamp), not a SAS zener diode (a shunt element with no series layer
+and no hold current) and not an `electronicCurrentLimiter` with an `integratedClamp` (which trips on instantaneous
+current, not on heating). `part.formFactor` is `surfaceMount` only.
+
+Quantities another block already defines keep its name and meaning. *dwt* is a PEAS `dimensionWithTolerance` holding
+what the specification prints (typ in `nominal`, min / max in `minimum` / `maximum`; a value printed only in a Max
+column is `{"maximum": x}`). A maximum that is one guaranteed value is a plain number under a `maximum…` name
+(`maximumResistanceAfterTrip`, `maximumTrippedPowerDissipation`). The block is closed and holds no text field.
+Characteristics are stated at 25 °C unless a field says otherwise. The part has three terminals (VIN, GND, VOUT), so
+the ratings come in three groups: of the Zener, of the PPTC portion between VIN and VOUT, and of the part under a
+fault.
+
+| Field | Unit | Specification label | Description |
+|---|---|---|---|
+| `breakdownVoltage` | V, *dwt* | V_Z Min / Typ / Max | **Required.** Zener voltage, measured at the output ("VZ = VOUT"): the voltage the output is clamped to. Name and meaning of SAS diode `breakdownVoltage`; there is no separate `zenerVoltage`. Series YC/YM prints no typical |
+| `zenerTestCurrent` | A | I_zt | "The current at which Vz is measured" (SAS diode name) |
+| `leakageCurrent` | A, *dwt* | Leakage Current: Max Current | Leakage current at `leakageCurrentVoltage`; "10 mA" in the Max column = `{"maximum": 0.01}` (name and shape of `esdSuppressorElectrical`). The specifications print no definition of the column |
+| `leakageCurrentVoltage` | V | Leakage Current: Test Voltage | Test voltage of `leakageCurrent`; requires it (`dependentRequired`) |
+| `holdCurrent` | A | I_HOLD @ 20 °C | **Required.** "Maximum steady state IPTC (current entering or exiting the VIN pin of the device) that will not generate a trip event at the specified temperature" (as `resettableFuseElectrical`). One value at one `ratingTemperature`: the second hold current that three specifications print at 60 °C has no field |
+| `ratingTemperature` | °C | the "@ 20 °C" of I_HOLD | Ambient temperature at which `holdCurrent` is stated (name of `resettableFuseElectrical`; here it qualifies `holdCurrent` only) |
+| `seriesResistance` | Ω, *dwt* | R Typ | "Resistance between VIN and VOUT pins during normal operation at room temperature" (name of `electronicCurrentLimiterElectrical`); "R Typ 0.04" = `{"nominal": 0.04}` |
+| `maximumResistanceAfterTrip` | Ω | R1Max | "The maximum resistance between VIN and VOUT pins at room temperature, one hour after 1st trip or after reflow soldering" (as `resettableFuseElectrical`) |
+| `interruptVoltage` | V | V_INT Max | Largest voltage across the PPTC portion (VIN − VOUT) that the part survives when it trips, tested with the output shorted: "a survivability rating, not a performance rating". For the PPTC portion it is what `maximumVoltage` is for a two-terminal `resettableFuse`; it keeps the maker's name because the whole part has its own `maximumInputVoltage`. Read it from the specification, never from the part number |
+| `interruptVoltageTestCurrent` | A | V_INT Max: Test Current | Current through the PPTC portion of that rating; requires `interruptVoltage` (`dependentRequired`) |
+| `maximumInputVoltage` | — | V_IN Max, Test Current | "The maximum voltage rating of the whole device", per polarity: `{positive, negative}`, at least one. Each side is closed: `voltage` (V, **required**) and `testCurrent` (A), both as magnitudes; the polarity is the key. "20 / −14" V at "3 / −3" A = `{"positive": {"voltage": 20, "testCurrent": 3}, "negative": {"voltage": 14, "testCurrent": 3}}`. Series YC/YM only |
+| `faultCurrent` | — | I_FLT Max, Test Voltage | Largest RMS fault current through the diode portion, per direction: `{positive, negative}`, at least one. Each side is closed: `current` (A, **required**) and `testVoltage` (V, VIN to GND), both as magnitudes; the polarity is the key. "+5 / −40" A at "+16 / −12" V = `{"positive": {"current": 5, "testVoltage": 16}, "negative": {"current": 40, "testVoltage": 12}}`. Not `maximumFaultCurrent` of a PPTC, whose counterpart here is `interruptVoltageTestCurrent` |
+| `peakPulseCurrent` | — | Peak pulse current, 8/20 µs pulse (IEC 61000-4-5) | A `pulseRating`: `{"current": 150, "waveform": "8/20"}`. The waveform is required, so a surge current without its printed waveform is not recorded. Series YC/YM only |
+| `esdVoltageContact` | V | ESD withstand (IEC 61000-4-2): Contact | Contact-discharge withstand as a magnitude; "+/- 30 kV" = 30000 (as `esdSuppressorElectrical` and SAS diode) |
+| `esdVoltageAir` | V | ESD withstand (IEC 61000-4-2): Air | Air-discharge withstand as a magnitude |
+| `maximumTrippedPowerDissipation` | W | Tripped Power Dissipation Max: Value | Largest power dissipated in the tripped state "as measured on Littelfuse test boards"; "1.0" = `1.0`. A plain number, as `maximumResistanceAfterTrip`. Not `trippedPowerDissipation` of `resettableFuseElectrical`, which is a typical value: that name and a `{"maximum": 1.0}` band are both refused here |
+| `maximumTrippedPowerDissipationVoltage` | V | Tripped Power Dissipation Max: Test Voltage | Test voltage of `maximumTrippedPowerDissipation`; requires it (`dependentRequired`) |
+
+Operating and storage temperature go to `thermal.operatingTemperature` / `thermal.storageTemperature`, the package
+dimensions (min / typ / max) to `mechanical.length` / `width` / `height`, and the three pins to `mechanical.pinout`.
+The source is the maker's product specification of each part (13 Littelfuse PolyZen specifications, series LS and
+YC/YM, all revised July 26, 2016; every part is marked "Obsolete" on the maker's product page). No specification
+prints a trip current or a time-to-trip number, so the block has no field for them. Printed but without a field: the
+hold current at 60 °C (three parts), the reel and box quantities, the typical-characteristic charts and the
+materials icons (RoHS, ELV, Pb-free, halogen-free).
+
+Worked example, Littelfuse ZEN056V130A16YM (specification SCD28651 rev C):
+
+```json
+"electrical": { "breakdownVoltage": { "minimum": 5.35, "maximum": 5.85 }, "zenerTestCurrent": 0.01,
+  "leakageCurrent": { "maximum": 0.01 }, "leakageCurrentVoltage": 5.25,
+  "holdCurrent": 1.3, "ratingTemperature": 20,
+  "seriesResistance": { "nominal": 0.11 }, "maximumResistanceAfterTrip": 0.16,
+  "interruptVoltage": 14, "interruptVoltageTestCurrent": 3,
+  "maximumInputVoltage": { "positive": { "voltage": 20, "testCurrent": 3 }, "negative": { "voltage": 14, "testCurrent": 3 } },
+  "faultCurrent": { "positive": { "current": 3, "testVoltage": 16 }, "negative": { "current": 40, "testVoltage": 12 } },
+  "peakPulseCurrent": { "current": 150, "waveform": "8/20" },
+  "esdVoltageContact": 30000, "esdVoltageAir": 30000,
+  "maximumTrippedPowerDissipation": 1.0, "maximumTrippedPowerDissipationVoltage": 20 }
+```
+
 ### surgeProtectiveDeviceElectrical
 
 `iecTestClass` (`I`, `II`, `III`, `I+II`), `ulType` (`1`–`4`), `maximumContinuousOperatingVoltage` (U_c, V) +
@@ -649,6 +712,8 @@ Example: `examples/09_protection_thermal_cutoff_multicomp_mp001618.json` (Multic
 | `12_protection_electronic_current_limiter_bourns_tbu_dt085_300_wh.json` | Bourns TBU-DT085-300-WH, dual unidirectional limiter with matched channels, 850 V, 0.3 A | Bourns TBU-DT datasheet REV. 02/19 |
 | `13_protection_electronic_current_limiter_bourns_tbu_pl085_200_wh.json` | Bourns TBU-PL085-200-WH, dual bidirectional limiter with `lineVoltageMonitor`, 850 V, 0.2 A | Bourns TBU-PL datasheet REV. 12/21 |
 | `14_protection_electronic_current_limiter_bourns_tbu_rs085_300_wh.json` | Bourns TBU-RS085-300-WH, dual RS-485 limiter with `integratedClamp`, 850 V, 0.3 A | Bourns TBU-RSxxx-300-WH datasheet REV. 12/19/22 |
+| `15_protection_polymer_protected_zener_littelfuse_zen056v230a16ls.json` | Littelfuse ZEN056V230A16LS (PolyZen, series LS), 5.6 V Zener clamp with series PPTC, I_hold 2.3 A; obsolete | Littelfuse product specification SCD27327 rev F, July 26, 2016 (status and series from the product page) |
+| `16_protection_polymer_protected_zener_littelfuse_zen056v130a16ym.json` | Littelfuse ZEN056V130A16YM (PolyZen, series YC/YM), 5.35 to 5.85 V Zener clamp with series PPTC, I_hold 1.3 A, with `maximumInputVoltage`, `peakPulseCurrent` and the ESD ratings; obsolete | Littelfuse product specification SCD28651 rev C, July 26, 2016 (status and series from the product page) |
 
 The `inputs` of each example are labelled illustrative design points; only the `protection` body is part data.
 

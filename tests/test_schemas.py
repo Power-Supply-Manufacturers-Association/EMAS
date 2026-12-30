@@ -18,7 +18,8 @@ Covers:
       - a trip block is confined to technology: circuitBreaker
       - the empty seeds {relay: {}} and {switch: {}} must PASS
   * the protection member (fuse, PPTC, GDT, spark gap, ESD suppressor, electronic
-    current limiter, SPD, fuse holder, thermal cut-off): ten datasheet examples validate as EMAS and as PEAS citizens; the family oneOf, the
+    current limiter, polymer-protected Zener clamp, SPD, fuse holder, thermal cut-off): twelve examples from
+    datasheets and maker specifications validate as EMAS and as PEAS citizens; the family oneOf, the
     per-family formFactor narrowing, the headline-rating requirements and the closed blocks
     reject what they must; a breaker keeps its home in switch (trip.curveClass)
 """
@@ -61,6 +62,8 @@ PROTECTION_EXAMPLES = [
     "12_protection_electronic_current_limiter_bourns_tbu_dt085_300_wh.json",
     "13_protection_electronic_current_limiter_bourns_tbu_pl085_200_wh.json",
     "14_protection_electronic_current_limiter_bourns_tbu_rs085_300_wh.json",
+    "15_protection_polymer_protected_zener_littelfuse_zen056v230a16ls.json",
+    "16_protection_polymer_protected_zener_littelfuse_zen056v130a16ym.json",
 ]
 
 
@@ -624,7 +627,7 @@ def test_protection_example_is_a_peas_citizen(peas_validator, name):
 def test_protection_examples_cover_every_family_but_spd_and_spark_gap():
     fams = {_di(_prot(n))["part"]["family"] for n in PROTECTION_EXAMPLES}
     assert fams == {"fuse", "resettableFuse", "gasDischargeTube", "esdSuppressor", "electronicCurrentLimiter",
-                    "fuseHolder", "thermalCutoff"}
+                    "polymerProtectedZener", "fuseHolder", "thermalCutoff"}
 
 
 def test_gdt_example_records_a_10_700_current_line(gdt_doc):
@@ -658,7 +661,8 @@ def test_unknown_family_rejected(emas_validator, fuse_doc):
 
 
 @pytest.mark.parametrize("family", ["resettableFuse", "gasDischargeTube", "sparkGap", "esdSuppressor",
-                                    "electronicCurrentLimiter", "surgeProtectiveDevice", "fuseHolder", "thermalCutoff"])
+                                    "electronicCurrentLimiter", "polymerProtectedZener", "surgeProtectiveDevice",
+                                    "fuseHolder", "thermalCutoff"])
 def test_fuse_electrical_under_another_family_rejected(emas_validator, fuse_doc, family):
     di = _di(fuse_doc)
     di["part"]["family"] = family
@@ -853,7 +857,7 @@ def test_ecl_time_limited_dc_withstand(emas_validator, ecl_doc):
 
 
 @pytest.mark.parametrize("family", ["fuse", "resettableFuse", "gasDischargeTube", "sparkGap", "esdSuppressor",
-                                    "surgeProtectiveDevice", "fuseHolder", "thermalCutoff"])
+                                    "polymerProtectedZener", "surgeProtectiveDevice", "fuseHolder", "thermalCutoff"])
 def test_ecl_electrical_under_another_family_rejected(emas_validator, ecl_doc, family):
     part = _di(ecl_doc)["part"]
     part["family"] = family
@@ -1005,6 +1009,362 @@ def test_ecl_can_be_required(emas_validator, ecl_doc):
     assert req["allowedFamilies"] == ["electronicCurrentLimiter"]
     ecl_doc["protection"] = {}
     assert_valid(emas_validator, ecl_doc)
+
+
+# ---------------------------------------------------------------------------
+# polymerProtectedZener (Zener clamp with a series PPTC layer, Littelfuse PolyZen)
+# ---------------------------------------------------------------------------
+
+PZ_LS, PZ_YM = PROTECTION_EXAMPLES[10:12]
+PZ_FAMILY = "polymerProtectedZener"
+
+
+@pytest.fixture
+def pz_doc():
+    return _prot(PZ_LS)
+
+
+@pytest.fixture
+def pz_surge_doc():
+    return _prot(PZ_YM)
+
+
+def test_pz_examples_record_the_specification_values():
+    """The two Littelfuse Product Specifications (SCD27327 rev F, SCD28651 rev C), column by column; a column a
+    specification does not print is not recorded."""
+    ls, ym = (_di(_prot(n)) for n in (PZ_LS, PZ_YM))
+    assert ls["part"]["family"] == ym["part"]["family"] == PZ_FAMILY
+    assert ls["electrical"] == {
+        "breakdownVoltage": {"minimum": 5.45, "nominal": 5.6, "maximum": 5.75},   # VZ Min / Typ / Max
+        "zenerTestCurrent": 0.1,                                                  # Izt
+        "leakageCurrent": {"maximum": 0.01},                                      # Leakage Current: Max Current 10 mA
+        "leakageCurrentVoltage": 5.25,                                            #                  Test Voltage
+        "holdCurrent": 2.3,                                                       # IHOLD @ 20 C
+        "ratingTemperature": 20,
+        "seriesResistance": {"nominal": 0.04},                                    # R Typ
+        "maximumResistanceAfterTrip": 0.06,                                       # R1Max
+        "interruptVoltage": 16,                                                   # VINT Max
+        "interruptVoltageTestCurrent": 5,
+        "faultCurrent": {"positive": {"current": 5, "testVoltage": 16},           # IFLT Max '+5 / -40' A at '+16 / -12' V
+                         "negative": {"current": 40, "testVoltage": 12}},
+        "maximumTrippedPowerDissipation": 1.0,                                    # Tripped Power Dissipation Max
+        "maximumTrippedPowerDissipationVoltage": 16,
+    }
+    assert ym["electrical"] == {
+        "breakdownVoltage": {"minimum": 5.35, "maximum": 5.85},                   # series YC/YM prints no typical
+        "zenerTestCurrent": 0.01,                                                 # SCD28651 prints 0.01; the product page 0.1
+        "leakageCurrent": {"maximum": 0.01},
+        "leakageCurrentVoltage": 5.25,
+        "holdCurrent": 1.3,                                                       # IHOLD @ 20 C; '@ 60 C: 1' has no field
+        "ratingTemperature": 20,
+        "seriesResistance": {"nominal": 0.11},
+        "maximumResistanceAfterTrip": 0.16,
+        "interruptVoltage": 14,                                                   # not the '16' of the part number
+        "interruptVoltageTestCurrent": 3,
+        "maximumInputVoltage": {"positive": {"voltage": 20, "testCurrent": 3},    # VIN Max '20 / -14' V at '3 / -3' A
+                                "negative": {"voltage": 14, "testCurrent": 3}},
+        "faultCurrent": {"positive": {"current": 3, "testVoltage": 16},
+                         "negative": {"current": 40, "testVoltage": 12}},
+        "peakPulseCurrent": {"current": 150, "waveform": "8/20"},                 # 'Peak pulse current, 8/20 us pulse'
+        "esdVoltageContact": 30000,                                               # '+/- 30' kV
+        "esdVoltageAir": 30000,
+        "maximumTrippedPowerDissipation": 1.0,
+        "maximumTrippedPowerDissipationVoltage": 20,
+    }
+    band = lambda lo, typ, hi: {"minimum": lo, "nominal": typ, "maximum": hi}
+    assert {k: ls["mechanical"][k] for k in ("length", "width", "height")} == {
+        "length": band(0.00385, 0.004, 0.00415), "width": band(0.00385, 0.004, 0.00415), "height": band(0.0014, 0.0017, 0.002)}
+    assert {k: ym["mechanical"][k] for k in ("length", "width", "height")} == {
+        "length": band(0.003, 0.0032, 0.0034), "width": band(0.0023, 0.0025, 0.0027), "height": band(0.0011, 0.0012, 0.0013)}
+    for di in (ls, ym):
+        assert di["thermal"] == {"operatingTemperature": {"minimum": -40, "maximum": 85},
+                                 "storageTemperature": {"minimum": -40, "maximum": 85}}
+        assert [(p["pin"], p["name"], p["function"]) for p in di["mechanical"]["pinout"]] == [
+            ("1", "VIN", "vin"), ("2", "GND", "ground"), ("3", "VOUT", "vout")]
+        assert "formFactor" not in di["part"]      # the specifications print a pad layout, not the words
+        spec, page = di["provenance"]
+        assert spec["source"] == "manufacturerDatasheet" and "Product Specification" in spec["sourceName"]
+        assert page["source"] == "manufacturerParametric"
+        assert page["fields"] == ["manufacturerInfo.status", "part.series"]
+
+
+def test_pz_examples_are_marked_obsolete():
+    """Every PolyZen page read prints Product Status 'Obsolete'; the record says so."""
+    for name in (PZ_LS, PZ_YM):
+        assert _prot(name)["protection"]["manufacturerInfo"]["status"] == "obsolete"
+
+
+def test_pz_minimal_record_validates(emas_validator, pz_doc):
+    """Only the two headline ratings are required; a Zener voltage printed as a band needs no typical."""
+    _di(pz_doc)["electrical"] = {"breakdownVoltage": {"minimum": 5.35, "maximum": 5.85}, "holdCurrent": 1.3}
+    assert_valid(emas_validator, pz_doc)
+
+
+@pytest.mark.parametrize("field", ["breakdownVoltage", "holdCurrent"])
+def test_pz_headline_ratings_required(emas_validator, pz_doc, field):
+    e = _di(pz_doc)["electrical"]
+    assert field in e
+    del e[field]
+    assert_invalid(emas_validator, pz_doc)
+
+
+def test_every_protection_family_has_exactly_one_pinned_branch(schemas):
+    """The family oneOf is complete: one branch per enum value, each pinning its family const."""
+    prot = schemas["https://psma.com/emas/protection.json"]
+    pinned = [b["properties"]["part"]["properties"]["family"]["const"] for b in prot["$defs"]["datasheetInfo"]["oneOf"]]
+    assert sorted(pinned) == sorted(prot["$defs"]["family"]["enum"])
+    assert pinned.count(PZ_FAMILY) == 1
+
+
+@pytest.mark.parametrize("family", ["fuse", "resettableFuse", "gasDischargeTube", "sparkGap", "esdSuppressor",
+                                    "electronicCurrentLimiter", "surgeProtectiveDevice", "fuseHolder", "thermalCutoff"])
+def test_pz_electrical_under_another_family_rejected(emas_validator, pz_doc, family):
+    part = _di(pz_doc)["part"]
+    assert "formFactor" not in part
+    part["family"] = family
+    assert_invalid(emas_validator, pz_doc)
+
+
+@pytest.mark.parametrize("name", PROTECTION_EXAMPLES[:10])
+def test_other_electrical_under_pz_family_rejected(emas_validator, name):
+    d = _prot(name)
+    _di(d)["part"]["family"] = PZ_FAMILY
+    _di(d)["part"].pop("formFactor", None)
+    assert_invalid(emas_validator, d)
+
+
+def test_pz_surface_mount_accepted(emas_validator, pz_doc):
+    _di(pz_doc)["part"]["formFactor"] = "surfaceMount"
+    assert_valid(emas_validator, pz_doc)
+
+
+@pytest.mark.parametrize("form", ["throughHole", "throughHoleRadial", "throughHoleAxial", "strap", "leadless"])
+def test_pz_form_factor_is_surface_mount_only(emas_validator, pz_doc, form):
+    _di(pz_doc)["part"]["formFactor"] = form
+    assert_invalid(emas_validator, pz_doc)
+
+
+PZ_BANDS = ["breakdownVoltage", "seriesResistance", "leakageCurrent"]
+
+
+@pytest.mark.parametrize("field", PZ_BANDS)
+def test_pz_printed_bands_are_not_bare_numbers(emas_validator, pz_doc, field):
+    e = _di(pz_doc)["electrical"]
+    assert isinstance(e[field], dict)
+    e[field] = 5.6
+    assert_invalid(emas_validator, pz_doc)
+
+
+@pytest.mark.parametrize("field", PZ_BANDS)
+def test_pz_band_needs_a_printed_end(emas_validator, pz_doc, field):
+    _di(pz_doc)["electrical"][field] = {}
+    assert_invalid(emas_validator, pz_doc)
+
+
+@pytest.mark.parametrize("field,bad", [
+    ("zenerTestCurrent", 0), ("zenerTestCurrent", "100 mA"),
+    ("holdCurrent", 0), ("holdCurrent", -2.3), ("holdCurrent", "2.3 A"), ("holdCurrent", {"nominal": 2.3}),
+    ("maximumResistanceAfterTrip", 0), ("maximumResistanceAfterTrip", "0.06"),
+    ("maximumResistanceAfterTrip", {"maximum": 0.06}),
+    ("interruptVoltage", 0), ("interruptVoltage", "16 V"), ("interruptVoltage", {"maximum": 16}),
+    ("interruptVoltageTestCurrent", 0), ("interruptVoltageTestCurrent", "5 A"),
+    ("leakageCurrentVoltage", 0), ("leakageCurrentVoltage", "5.25 V"),
+    ("ratingTemperature", "20 C"), ("ratingTemperature", {"nominal": 20}),
+    ("peakPulseCurrent", 150),                                          # a pulseRating: the waveform is required
+    ("peakPulseCurrent", {"current": 150}), ("peakPulseCurrent", {"waveform": "8/20"}),
+    ("peakPulseCurrent", {"current": 0, "waveform": "8/20"}),
+    ("peakPulseCurrent", {"current": 150, "waveform": "IEC 61000-4-5"}),    # a standard is not a waveform label
+    ("esdVoltageContact", 0), ("esdVoltageContact", "30 kV"), ("esdVoltageContact", -30000),
+    ("esdVoltageAir", 0), ("esdVoltageAir", {"maximum": 30000}),
+    ("maximumTrippedPowerDissipation", 0), ("maximumTrippedPowerDissipation", "1.0 W"),
+    ("maximumTrippedPowerDissipation", {"maximum": 1.0}),               # a plain number, not a band
+    ("maximumTrippedPowerDissipationVoltage", 0), ("maximumTrippedPowerDissipationVoltage", "20 V"),
+    ("maximumInputVoltage", 20), ("maximumInputVoltage", "20/-14"), ("maximumInputVoltage", [20, 14]),
+    ("faultCurrent", "+5/-40"), ("faultCurrent", 5), ("faultCurrent", [5, 40]),
+])
+def test_pz_wrong_value_rejected(emas_validator, pz_surge_doc, field, bad):
+    e = _di(pz_surge_doc)["electrical"]
+    e["maximumResistanceAfterTrip"] = 0.16
+    assert_valid(emas_validator, pz_surge_doc)
+    assert field in e
+    e[field] = bad
+    assert_invalid(emas_validator, pz_surge_doc)
+
+
+@pytest.mark.parametrize("side,key,bad", [
+    ("negative", "current", -40),         # magnitudes: the polarity is the key
+    ("negative", "testVoltage", -12),
+    ("positive", "current", 0), ("positive", "current", "+5"),
+    ("positive", "testVoltage", 0), ("positive", "testVoltage", "+16"),
+])
+def test_pz_fault_current_is_recorded_as_magnitudes(emas_validator, pz_doc, side, key, bad):
+    _di(pz_doc)["electrical"]["faultCurrent"][side][key] = bad
+    assert_invalid(emas_validator, pz_doc)
+
+
+def test_pz_fault_current_needs_a_polarity(emas_validator, pz_doc):
+    _di(pz_doc)["electrical"]["faultCurrent"] = {}
+    assert_invalid(emas_validator, pz_doc)
+
+
+@pytest.mark.parametrize("side", ["positive", "negative"])
+def test_pz_fault_current_one_polarity_accepted(emas_validator, pz_doc, side):
+    fault = _di(pz_doc)["electrical"]["faultCurrent"]
+    _di(pz_doc)["electrical"]["faultCurrent"] = {side: fault[side]}
+    assert_valid(emas_validator, pz_doc)
+
+
+@pytest.mark.parametrize("side", ["positive", "negative"])
+def test_pz_fault_side_needs_its_current(emas_validator, pz_doc, side):
+    """A test voltage with no fault current says nothing: the side is refused, not half-read."""
+    entry = _di(pz_doc)["electrical"]["faultCurrent"][side]
+    assert "testVoltage" in entry
+    del entry["current"]
+    assert_invalid(emas_validator, pz_doc)
+
+
+@pytest.mark.parametrize("side", ["positive", "negative"])
+def test_pz_fault_side_without_test_voltage_accepted(emas_validator, pz_doc, side):
+    del _di(pz_doc)["electrical"]["faultCurrent"][side]["testVoltage"]
+    assert_valid(emas_validator, pz_doc)
+
+
+def test_pz_interrupt_test_current_needs_the_voltage(emas_validator, pz_doc):
+    e = _di(pz_doc)["electrical"]
+    assert "interruptVoltageTestCurrent" in e
+    del e["interruptVoltage"]
+    assert_invalid(emas_validator, pz_doc)
+
+
+def test_pz_interrupt_voltage_without_test_current_accepted(emas_validator, pz_doc):
+    del _di(pz_doc)["electrical"]["interruptVoltageTestCurrent"]
+    assert_valid(emas_validator, pz_doc)
+
+
+@pytest.mark.parametrize("condition,value", [("leakageCurrentVoltage", "leakageCurrent"),
+                                             ("maximumTrippedPowerDissipationVoltage",
+                                              "maximumTrippedPowerDissipation")])
+def test_pz_test_voltage_needs_its_value(emas_validator, pz_doc, condition, value):
+    e = _di(pz_doc)["electrical"]
+    assert condition in e
+    del e[value]
+    assert_invalid(emas_validator, pz_doc)
+
+
+@pytest.mark.parametrize("condition", ["leakageCurrentVoltage", "maximumTrippedPowerDissipationVoltage",
+                                       "ratingTemperature"])
+def test_pz_value_without_its_condition_accepted(emas_validator, pz_doc, condition):
+    del _di(pz_doc)["electrical"][condition]
+    assert_valid(emas_validator, pz_doc)
+
+
+@pytest.mark.parametrize("old", [
+    {"trippedPowerDissipation": {"maximum": 1.0}, "trippedPowerDissipationVoltage": 16},    # the earlier draft's band
+    {"trippedPowerDissipation": 1.0},      # resettableFuse's field of that name: a typical, not this maximum
+    {"maximumTrippedPowerDissipation": {"maximum": 1.0}, "maximumTrippedPowerDissipationVoltage": 16},
+], ids=["old-name-band", "old-name-number", "new-name-band"])
+def test_pz_tripped_power_dissipation_old_forms_refused(emas_validator, pz_doc, old):
+    """The tripped power dissipation is the plain number maximumTrippedPowerDissipation: the name of the
+    resettableFuse field (a typical value) and the band form are refused in this family."""
+    e = _di(pz_doc)["electrical"]
+    assert e.pop("maximumTrippedPowerDissipationVoltage") == 16 and e.pop("maximumTrippedPowerDissipation") == 1.0
+    assert_valid(emas_validator, pz_doc)
+    e.update(old)
+    assert_invalid(emas_validator, pz_doc)
+
+
+@pytest.mark.parametrize("temperature", [20, 23.5, 0, -40])
+def test_pz_rating_temperature_is_a_celsius_number(emas_validator, pz_doc, temperature):
+    _di(pz_doc)["electrical"]["ratingTemperature"] = temperature
+    assert_valid(emas_validator, pz_doc)
+
+
+@pytest.mark.parametrize("side,key,bad", [
+    ("negative", "voltage", -14),         # magnitudes: the polarity is the key
+    ("negative", "testCurrent", -3),
+    ("positive", "voltage", 0), ("positive", "voltage", "+20"),
+    ("positive", "testCurrent", 0), ("positive", "testCurrent", "3 A"),
+])
+def test_pz_input_voltage_is_recorded_as_magnitudes(emas_validator, pz_surge_doc, side, key, bad):
+    _di(pz_surge_doc)["electrical"]["maximumInputVoltage"][side][key] = bad
+    assert_invalid(emas_validator, pz_surge_doc)
+
+
+def test_pz_input_voltage_needs_a_polarity(emas_validator, pz_surge_doc):
+    _di(pz_surge_doc)["electrical"]["maximumInputVoltage"] = {}
+    assert_invalid(emas_validator, pz_surge_doc)
+
+
+@pytest.mark.parametrize("side", ["positive", "negative"])
+def test_pz_input_voltage_one_polarity_accepted(emas_validator, pz_surge_doc, side):
+    rating = _di(pz_surge_doc)["electrical"]["maximumInputVoltage"]
+    _di(pz_surge_doc)["electrical"]["maximumInputVoltage"] = {side: rating[side]}
+    assert_valid(emas_validator, pz_surge_doc)
+
+
+@pytest.mark.parametrize("side", ["positive", "negative"])
+def test_pz_input_voltage_side_needs_its_voltage(emas_validator, pz_surge_doc, side):
+    """A test current with no voltage rating says nothing: the side is refused, not half-read."""
+    entry = _di(pz_surge_doc)["electrical"]["maximumInputVoltage"][side]
+    assert "testCurrent" in entry
+    del entry["voltage"]
+    assert_invalid(emas_validator, pz_surge_doc)
+
+
+@pytest.mark.parametrize("side", ["positive", "negative"])
+def test_pz_input_voltage_side_without_test_current_accepted(emas_validator, pz_surge_doc, side):
+    del _di(pz_surge_doc)["electrical"]["maximumInputVoltage"][side]["testCurrent"]
+    assert_valid(emas_validator, pz_surge_doc)
+
+
+@pytest.mark.parametrize("path", [("maximumInputVoltage",), ("maximumInputVoltage", "positive"),
+                                  ("maximumInputVoltage", "negative"), ("peakPulseCurrent",)])
+def test_pz_fault_rating_blocks_are_closed(emas_validator, pz_surge_doc, path):
+    _at(_di(pz_surge_doc)["electrical"], path)["notAKey"] = 1
+    assert_invalid(emas_validator, pz_surge_doc)
+
+
+def test_pz_series_without_the_fault_ratings_validates(emas_validator, pz_doc):
+    """Series LS prints no VIN Max, no peak pulse current and no ESD rating: none of them is required."""
+    e = _di(pz_doc)["electrical"]
+    assert not {"maximumInputVoltage", "peakPulseCurrent", "esdVoltageContact", "esdVoltageAir"} & set(e)
+    assert_valid(emas_validator, pz_doc)
+
+
+@pytest.mark.parametrize("path", [(), ("faultCurrent",), ("faultCurrent", "positive"), ("faultCurrent", "negative")])
+def test_pz_blocks_are_closed(emas_validator, pz_doc, path):
+    _at(_di(pz_doc)["electrical"], path)["notAKey"] = 1
+    assert_invalid(emas_validator, pz_doc)
+
+
+@pytest.mark.parametrize("key,value", [
+    ("tripCurrent", 5.0),                   # resettableFuse: the specifications print no trip current
+    ("maximumVoltage", 16),                 # resettableFuse V_max: this block's name for it is interruptVoltage
+    ("maximumFaultCurrent", 40),            # resettableFuse I_max: here interruptVoltageTestCurrent; not faultCurrent
+    ("minimumResistance", 0.02),            # resettableFuse
+    ("surgeImmunityCurrent", 150),          # the first draft's name: a surge current needs its printed waveform
+    ("maximumInputVoltage", {}),            # needs a polarity (and series LS prints none)
+    ("powerDissipation", 0.7),              # SAS zener diode
+    ("zenerVoltage", 5.6),                  # V_Z is breakdownVoltage; there is no second name
+    ("breakdownVoltageCurrent", 0.1),       # integratedClampSide's name; this block uses zenerTestCurrent
+    ("triggerCurrent", {"minimum": 2.3}),   # electronicCurrentLimiter
+    ("ratedCurrent", 2.3),                  # fuse
+])
+def test_pz_keys_of_other_blocks_rejected(emas_validator, pz_doc, key, value):
+    _di(pz_doc)["electrical"][key] = value
+    assert_invalid(emas_validator, pz_doc)
+
+
+def test_pz_can_be_required(emas_validator, pz_doc):
+    req = pz_doc["inputs"]["designRequirements"]
+    assert req["allowedFamilies"] == [PZ_FAMILY]
+    assert_valid(emas_validator, pz_doc)
+    pz_doc["protection"] = {}
+    assert_valid(emas_validator, pz_doc)
+
+
+def test_pz_seed_is_a_peas_citizen(peas_validator, pz_doc):
+    assert_valid(peas_validator, {"inputs": pz_doc["inputs"], "protection": {}})
 
 
 def test_spd_without_electrical_still_valid(emas_validator, gdt_doc):

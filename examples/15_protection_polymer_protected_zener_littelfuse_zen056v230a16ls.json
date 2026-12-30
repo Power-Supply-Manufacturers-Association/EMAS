@@ -1,0 +1,160 @@
+{
+  "inputs": {
+    "operatingPoints": [
+      {
+        "name": "5 V DC power input port, overvoltage and reverse-bias protection (illustrative design point)",
+        "conditions": {
+          "ambientTemperature": 25
+        },
+        "excitationsPerPort": [
+          {
+            "port": "line",
+            "excitation": {
+              "frequency": 0,
+              "voltage": {
+                "processed": {
+                  "label": "custom",
+                  "offset": 5,
+                  "peak": 5
+                }
+              },
+              "current": {
+                "processed": {
+                  "label": "custom",
+                  "offset": 1,
+                  "peak": 1
+                }
+              }
+            }
+          }
+        ]
+      }
+    ],
+    "designRequirements": {
+      "name": "5 V DC power input port, overvoltage and reverse-bias protection",
+      "deviceType": "protection",
+      "allowedFamilies": [
+        "polymerProtectedZener"
+      ],
+      "continuousCurrent": 1,
+      "circuitVoltage": 5,
+      "circuitVoltageType": "dc"
+    }
+  },
+  "protection": {
+    "manufacturerInfo": {
+      "name": "Littelfuse",
+      "reference": "ZEN056V230A16LS",
+      "status": "obsolete",
+      "description": "Polymer-enhanced precision Zener diode micro-assembly: Zener diode thermally coupled to a PPTC layer in series between VIN and the diode-clamped VOUT",
+      "datasheetUrl": "https://www.littelfuse.com/assetdocs/polyzen-zen056v230a16ls-product-specification?assetguid=1eda81b0-80cb-49a0-9554-6748e1563d16",
+      "datasheetInfo": {
+        "part": {
+          "partNumber": "ZEN056V230A16LS",
+          "series": "LS",
+          "family": "polymerProtectedZener",
+          "application": "dcPower"
+        },
+        "electrical": {
+          "breakdownVoltage": {
+            "minimum": 5.45,
+            "nominal": 5.6,
+            "maximum": 5.75
+          },
+          "zenerTestCurrent": 0.1,
+          "leakageCurrent": {
+            "maximum": 0.01
+          },
+          "leakageCurrentVoltage": 5.25,
+          "holdCurrent": 2.3,
+          "ratingTemperature": 20,
+          "seriesResistance": {
+            "nominal": 0.04
+          },
+          "maximumResistanceAfterTrip": 0.06,
+          "interruptVoltage": 16,
+          "interruptVoltageTestCurrent": 5,
+          "faultCurrent": {
+            "positive": {
+              "current": 5,
+              "testVoltage": 16
+            },
+            "negative": {
+              "current": 40,
+              "testVoltage": 12
+            }
+          },
+          "maximumTrippedPowerDissipation": 1.0,
+          "maximumTrippedPowerDissipationVoltage": 16
+        },
+        "thermal": {
+          "operatingTemperature": {
+            "minimum": -40,
+            "maximum": 85
+          },
+          "storageTemperature": {
+            "minimum": -40,
+            "maximum": 85
+          }
+        },
+        "mechanical": {
+          "length": {
+            "minimum": 0.00385,
+            "nominal": 0.004,
+            "maximum": 0.00415
+          },
+          "width": {
+            "minimum": 0.00385,
+            "nominal": 0.004,
+            "maximum": 0.00415
+          },
+          "height": {
+            "minimum": 0.0014,
+            "nominal": 0.0017,
+            "maximum": 0.002
+          },
+          "pinout": [
+            {
+              "pin": "1",
+              "name": "VIN",
+              "function": "vin"
+            },
+            {
+              "pin": "2",
+              "name": "GND",
+              "function": "ground"
+            },
+            {
+              "pin": "3",
+              "name": "VOUT",
+              "function": "vout"
+            }
+          ]
+        },
+        "provenance": [
+          {
+            "source": "manufacturerDatasheet",
+            "verification": "valuesReadFromSource",
+            "verificationDate": "2026-12-30",
+            "sourceName": "Littelfuse PolyZen ZEN056V230A16LS Product Specification, SCD27327 rev F, July 26, 2016",
+            "sourceUrl": "https://www.littelfuse.com/assetdocs/polyzen-zen056v230a16ls-product-specification?assetguid=1eda81b0-80cb-49a0-9554-6748e1563d16",
+            "retrievedDate": "2026-12-30"
+          },
+          {
+            "source": "manufacturerParametric",
+            "verification": "valuesReadFromSource",
+            "verificationDate": "2026-12-30",
+            "sourceName": "Littelfuse product page ZEN056V230A16LS (Series: LS)",
+            "sourceUrl": "https://www.littelfuse.com/products/fuses-overcurrent-protection/polyswitch-resettable-pptc-devices/ls/zen056v230a16ls",
+            "retrievedDate": "2026-12-30",
+            "fields": [
+              "manufacturerInfo.status",
+              "part.series"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "outputs": []
+}

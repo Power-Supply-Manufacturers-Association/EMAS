@@ -14,7 +14,7 @@
 ## What is EMAS?
 
 **EMAS is a standardized way to describe electromechanical switching and circuit-protection components** —
-relays, switches, and protection parts (fuses, PPTCs, GDTs, spark gaps, polymer ESD suppressors, electronic current limiters, SPDs, fuse holders, thermal cut-offs) —
+relays, switches, and protection parts (fuses, PPTCs, GDTs, spark gaps, polymer ESD suppressors, electronic current limiters, polymer-protected Zener clamps, SPDs, fuse holders, thermal cut-offs) —
 used in power electronics. It captures identification, the switched contact
 set, what drives it, isolation, thermal and mechanical data, and selection requirements in
 a single machine-readable JSON document.
@@ -48,7 +48,7 @@ actuator model and adds one `trip` block, which a schema conditional confines to
 `protection` holds parts that open or divert a circuit on an overcurrent, an overvoltage or an
 overtemperature rather than on command, plus the holders that carry fuse links. Inside the member,
 `part.family` pins a closed `oneOf`: `fuse`, `resettableFuse` (PPTC), `gasDischargeTube`, `sparkGap`,
-`esdSuppressor` (polymer / thin-film ESD suppressor), `electronicCurrentLimiter` (solid-state series limiter), `surgeProtectiveDevice`, `fuseHolder`, `thermalCutoff`. Each family has its own `electrical` block and its
+`esdSuppressor` (polymer / thin-film ESD suppressor), `electronicCurrentLimiter` (solid-state series limiter), `polymerProtectedZener` (Zener clamp with a series PPTC layer), `surgeProtectiveDevice`, `fuseHolder`, `thermalCutoff`. Each family has its own `electrical` block and its
 own allowed form factors, and once sourced every family except SPD must state its headline rating. Circuit
 breakers stay a `switch` technology (their IEC curve letter is `trip.curveClass`), and fuse
 switch-disconnectors are switches too.
@@ -71,16 +71,16 @@ EMAS/
 │   ├── EMAS.json                    root: inputs + oneOf{relay, switch, protection} + outputs
 │   ├── relay.json                   relay member
 │   ├── switch.json                  switch member (circuit breakers folded in)
-│   ├── protection.json              protection member (9 families, oneOf on part.family)
+│   ├── protection.json              protection member (10 families, oneOf on part.family)
 │   ├── utils.json                   shared contact/isolation/mounting model
 │   ├── inputs.json                  operatingPoints[] + designRequirements
 │   ├── inputs/designRequirements.json
 │   └── outputs.json
 ├── docs/schema.md                   field-by-field reference + measured coverage
-├── examples/                        14 valid documents: four real TE relays/switches, ten protection parts from datasheets
+├── examples/                        16 valid documents: four real TE relays/switches, twelve protection parts from datasheets and maker pages
 ├── scripts/convert_te_quarantine.py real-data conversion + coverage report
 └── tests/
-    ├── test_schemas.py              363 tests
+    ├── test_schemas.py              509 tests
     └── data/                        60 real relays, 62 real switches, 1 real connector
 ```
 
@@ -160,7 +160,7 @@ whose requirements live in the enclosing document's `inputs.designRequirements`.
 
 ```bash
 pip install pytest jsonschema referencing
-pytest tests/test_schemas.py -q      # 363 tests
+pytest tests/test_schemas.py -q      # 509 tests
 ```
 
 The sibling **PEAS** repo must be checked out alongside this one: EMAS `$ref`s PEAS by

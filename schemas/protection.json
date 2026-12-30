@@ -3,7 +3,7 @@
     "$id": "https://psma.com/emas/protection.json",
     "$comment": "SPDX-License-Identifier: MIT",
     "title": "protection",
-    "description": "Circuit-protection component data: passive and electromechanical parts whose job is to open or divert a circuit under an overcurrent, an overvoltage or an overtemperature, rather than to switch it on command, plus the holders that carry replaceable fuse links. The presence of the 'protection' field at the top level of an EMAS (or PEAS) document discriminates the device kind -- there is no deviceType property. Inside the kind, `part.family` is a pinned discriminator over a closed oneOf: fuse, resettableFuse (PPTC), gasDischargeTube, sparkGap, esdSuppressor, electronicCurrentLimiter, surgeProtectiveDevice, fuseHolder and thermalCutoff. Once a part is sourced, every family except surgeProtectiveDevice must state its headline rating (see each electrical block). Circuit breakers are NOT a family here: they live in switch.json as technology 'circuitBreaker' (a switch with a trip release, whose IEC curve letter is trip.curveClass), and one part kind has one home. Fuse switch-disconnectors (a switch that carries a fuse link, e.g. Littelfuse POWR-SWITCH) are switches too, not fuse holders. Varistors (including multilayer chip varistors sold for ESD) stay in RAS, TVS/ESD diodes in SAS diode (a semiconductor junction; a polymer or gap-type ESD suppressor with no junction is the esdSuppressor family here), thyristor surge protectors (TSPD/TISP) in SAS, ceramic PTC thermistors in RAS thermistor, controller ICs that drive or contain a supply switch (eFuses, hot-swap controllers) in CTAS (a self-powered series limiter with no supply or control pin for its current trip is the electronicCurrentLimiter family here). Ratings are SI (A, V, Ohm, F, s, A^2*s, V/s, W); temperatures are in Celsius, as in every PEAS thermal block.",
+    "description": "Circuit-protection component data: passive and electromechanical parts whose job is to open or divert a circuit under an overcurrent, an overvoltage or an overtemperature, rather than to switch it on command, plus the holders that carry replaceable fuse links. The presence of the 'protection' field at the top level of an EMAS (or PEAS) document discriminates the device kind -- there is no deviceType property. Inside the kind, `part.family` is a pinned discriminator over a closed oneOf: fuse, resettableFuse (PPTC), gasDischargeTube, sparkGap, esdSuppressor, electronicCurrentLimiter, polymerProtectedZener, surgeProtectiveDevice, fuseHolder and thermalCutoff. Once a part is sourced, every family except surgeProtectiveDevice must state its headline rating (see each electrical block). Circuit breakers are NOT a family here: they live in switch.json as technology 'circuitBreaker' (a switch with a trip release, whose IEC curve letter is trip.curveClass), and one part kind has one home. Fuse switch-disconnectors (a switch that carries a fuse link, e.g. Littelfuse POWR-SWITCH) are switches too, not fuse holders. Varistors (including multilayer chip varistors sold for ESD) stay in RAS, TVS/ESD diodes in SAS diode (a semiconductor junction; a polymer or gap-type ESD suppressor with no junction is the esdSuppressor family here), Zener diodes in SAS diode too (a Zener clamp sold in one package with a series PPTC layer is the polymerProtectedZener family here), thyristor surge protectors (TSPD/TISP) in SAS, ceramic PTC thermistors in RAS thermistor, controller ICs that drive or contain a supply switch (eFuses, hot-swap controllers) in CTAS (a self-powered series limiter with no supply or control pin for its current trip is the electronicCurrentLimiter family here). Ratings are SI (A, V, Ohm, F, s, A^2*s, V/s, W); temperatures are in Celsius, as in every PEAS thermal block.",
     "type": "object",
     "additionalProperties": false,
     "properties": {
@@ -50,7 +50,7 @@
     "$defs": {
         "family": {
             "title": "protectionFamily",
-            "description": "The protection family -- what physical mechanism protects. 'fuse': a one-shot fusible element that melts on overcurrent (cartridge, SMD chip, blade, industrial gG/aR links). 'resettableFuse': a polymeric positive-temperature-coefficient device (PPTC, 'polyfuse', 'PolySwitch', 'Multifuse') that trips to a high-resistance state on overcurrent and resets when the fault is removed -- NOT a ceramic PTC thermistor, which is RAS thermistor. 'gasDischargeTube': a sealed gas-filled arrester (GDT) that sparks over above its DC breakdown and crowbars the line. 'sparkGap': an open or encapsulated air/printed spark gap with no fill gas. 'esdSuppressor': a polymer (voltage-variable) or thin-film ESD suppressor for data lines -- a composite of conductive particles in a resin, or a micro gap, between two electrodes (NIC NXED, Littelfuse PulseGuard) -- that is an open circuit of sub-picofarad capacitance at its rated voltage, triggers under an IEC 61000-4-2 discharge and clamps it; it is rated by that discharge, not by a surge current. NOT a semiconductor ESD diode (SAS diode) and NOT a multilayer varistor (RAS varistor). 'electronicCurrentLimiter': a solid-state series current limiter -- a self-powered MOSFET circuit placed in series with a line (Bourns TBU 'transient blocking unit', which Bourns also calls an Electronic Current Limiter, ECL) -- that conducts as a small resistance, trips within about 1 us when the line current exceeds its trigger current, then blocks up to its rated impulse voltage while passing only a quiescent current, and conducts again when the voltage across it falls below its reset voltage. NOT a resettableFuse (it trips on instantaneous current, not on heating), NOT a shunt device (it blocks a surge, it does not divert it), and NOT an eFuse or hot-swap controller (CTAS), which is a supply-rail IC. 'surgeProtectiveDevice': an assembled SPD module (IEC 61643-11 / UL 1449) built from one or more protective elements and rated as a whole. 'fuseHolder': a holder, clip pair, block or carrier that accepts a replaceable fuse link and is rated as a holder (IEC 60127-6 / UL 4248); it contains no fusible element. 'thermalCutoff': a thermal cut-off / thermal fuse (TCO, IEC 60691 / UL 60691) that opens on OVERTEMPERATURE at its rated functioning temperature, whatever the current -- an organic-pellet, fusible-alloy or bimetal device.",
+            "description": "The protection family -- what physical mechanism protects. 'fuse': a one-shot fusible element that melts on overcurrent (cartridge, SMD chip, blade, industrial gG/aR links). 'resettableFuse': a polymeric positive-temperature-coefficient device (PPTC, 'polyfuse', 'PolySwitch', 'Multifuse') that trips to a high-resistance state on overcurrent and resets when the fault is removed -- NOT a ceramic PTC thermistor, which is RAS thermistor. 'gasDischargeTube': a sealed gas-filled arrester (GDT) that sparks over above its DC breakdown and crowbars the line. 'sparkGap': an open or encapsulated air/printed spark gap with no fill gas. 'esdSuppressor': a polymer (voltage-variable) or thin-film ESD suppressor for data lines -- a composite of conductive particles in a resin, or a micro gap, between two electrodes (NIC NXED, Littelfuse PulseGuard) -- that is an open circuit of sub-picofarad capacitance at its rated voltage, triggers under an IEC 61000-4-2 discharge and clamps it; it is rated by that discharge, not by a surge current. NOT a semiconductor ESD diode (SAS diode) and NOT a multilayer varistor (RAS varistor). 'electronicCurrentLimiter': a solid-state series current limiter -- a self-powered MOSFET circuit placed in series with a line (Bourns TBU 'transient blocking unit', which Bourns also calls an Electronic Current Limiter, ECL) -- that conducts as a small resistance, trips within about 1 us when the line current exceeds its trigger current, then blocks up to its rated impulse voltage while passing only a quiescent current, and conducts again when the voltage across it falls below its reset voltage. NOT a resettableFuse (it trips on instantaneous current, not on heating), NOT a shunt device (it blocks a surge, it does not divert it), and NOT an eFuse or hot-swap controller (CTAS), which is a supply-rail IC. 'polymerProtectedZener': a Zener diode clamp with a polymeric PTC (PPTC) layer in series, in one package (Littelfuse PolyZen: 'polymer-enhanced, precision Zener diode micro-assemblies' in which 'the Zener diode is thermally coupled to a resistively non-linear PPTC (Polymer Positive Temperature Coefficient) layer' that 'is electrically in series between VIN and the diode-clamped VOUT'). The Zener clamps the output; under a sustained overvoltage or a reversed input the fault current and the heat of the diode trip the PPTC layer, which shuts the source out until the fault is removed, and the part then resets. It is rated both as a clamp (Zener voltage) and as a resettable fuse (hold current). NOT a resettableFuse (a series element with no clamp), NOT a SAS zener diode (a shunt element with no series layer and no hold current), and NOT an electronicCurrentLimiter with an integratedClamp (which trips on instantaneous current, not on heating). 'surgeProtectiveDevice': an assembled SPD module (IEC 61643-11 / UL 1449) built from one or more protective elements and rated as a whole. 'fuseHolder': a holder, clip pair, block or carrier that accepts a replaceable fuse link and is rated as a holder (IEC 60127-6 / UL 4248); it contains no fusible element. 'thermalCutoff': a thermal cut-off / thermal fuse (TCO, IEC 60691 / UL 60691) that opens on OVERTEMPERATURE at its rated functioning temperature, whatever the current -- an organic-pellet, fusible-alloy or bimetal device.",
             "type": "string",
             "enum": [
                 "fuse",
@@ -59,6 +59,7 @@
                 "sparkGap",
                 "esdSuppressor",
                 "electronicCurrentLimiter",
+                "polymerProtectedZener",
                 "surgeProtectiveDevice",
                 "fuseHolder",
                 "thermalCutoff"
@@ -107,7 +108,7 @@
         },
         "datasheetInfo": {
             "title": "protectionDatasheetInfo",
-            "description": "All information extracted from the protection-part datasheet. `part` is always required. The shape of `electrical` is fixed by `part.family` through the closed oneOf below -- every branch pins the family const, so a record can match exactly one branch and the wrong block is rejected rather than misread. Every family branch except surgeProtectiveDevice also requires `electrical`, whose own required list names the family's headline rating (fuse ratedCurrent, resettableFuse holdCurrent, gasDischargeTube/sparkGap dcSparkoverVoltage, esdSuppressor ratedVoltage, electronicCurrentLimiter triggerCurrent + impulseWithstandVoltage, fuseHolder fuseLink + ratedCurrent, thermalCutoff ratedFunctioningTemperature): a sourced protection part without it cannot be selected. The pre-sourcing seed (`protection: {}`) carries no datasheetInfo and is unaffected.",
+            "description": "All information extracted from the protection-part datasheet. `part` is always required. The shape of `electrical` is fixed by `part.family` through the closed oneOf below -- every branch pins the family const, so a record can match exactly one branch and the wrong block is rejected rather than misread. Every family branch except surgeProtectiveDevice also requires `electrical`, whose own required list names the family's headline rating (fuse ratedCurrent, resettableFuse holdCurrent, gasDischargeTube/sparkGap dcSparkoverVoltage, esdSuppressor ratedVoltage, electronicCurrentLimiter triggerCurrent + impulseWithstandVoltage, polymerProtectedZener breakdownVoltage + holdCurrent, fuseHolder fuseLink + ratedCurrent, thermalCutoff ratedFunctioningTemperature): a sourced protection part without it cannot be selected. The pre-sourcing seed (`protection: {}`) carries no datasheetInfo and is unaffected.",
             "type": "object",
             "additionalProperties": false,
             "properties": {
@@ -281,6 +282,29 @@
                         },
                         "electrical": {
                             "$ref": "#/$defs/electronicCurrentLimiterElectrical"
+                        }
+                    },
+                    "required": [
+                        "electrical"
+                    ]
+                },
+                {
+                    "title": "polymerProtectedZenerDatasheetInfo",
+                    "properties": {
+                        "part": {
+                            "properties": {
+                                "family": {
+                                    "const": "polymerProtectedZener"
+                                },
+                                "formFactor": {
+                                    "enum": [
+                                        "surfaceMount"
+                                    ]
+                                }
+                            }
+                        },
+                        "electrical": {
+                            "$ref": "#/$defs/polymerProtectedZenerElectrical"
                         }
                     },
                     "required": [
@@ -1276,6 +1300,173 @@
                 ],
                 "resetVoltageReverse": [
                     "resetVoltage"
+                ]
+            }
+        },
+        "polymerProtectedZenerFaultCurrent": {
+            "title": "polymerProtectedZenerFaultCurrent",
+            "description": "One direction of a polymerProtectedZener faultCurrent rating. Both values are positive magnitudes; the direction is the key that holds this object (positive / negative), so a specification that prints '-40' A at '-12' V is recorded as current 40, testVoltage 12 under negative.",
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "current": {
+                    "description": "I_FLT Max in this direction: largest RMS fault current through the diode portion, in A, as a magnitude.",
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                },
+                "testVoltage": {
+                    "description": "Voltage at which `current` is stated, in V, as a magnitude: 'the voltage between VIN to GND', which 'includes the PolyZen Diode drop' ('Test Voltage'). Absent = not printed.",
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                }
+            },
+            "required": [
+                "current"
+            ]
+        },
+        "polymerProtectedZenerInputVoltage": {
+            "title": "polymerProtectedZenerInputVoltage",
+            "description": "One polarity of a polymerProtectedZener maximumInputVoltage rating. Both values are positive magnitudes; the polarity is the key that holds this object (positive / negative), so a specification that prints '-14' V at '-3' A is recorded as voltage 14, testCurrent 3 under negative.",
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "voltage": {
+                    "description": "V_IN Max in this polarity: largest input voltage (VIN to GND) the whole part survives, in V, as a magnitude.",
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                },
+                "testCurrent": {
+                    "description": "Current at which `voltage` is stated ('Test Current'), in A, as a magnitude. Absent = not printed.",
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                }
+            },
+            "required": [
+                "voltage"
+            ]
+        },
+        "polymerProtectedZenerElectrical": {
+            "title": "polymerProtectedZenerElectrical",
+            "description": "Ratings of a Zener clamp with a series PPTC layer in one package (family polymerProtectedZener), as the maker's product specification prints them. `breakdownVoltage` and `holdCurrent` are required: every specification read prints both, and they are the two selection keys (the voltage the output is clamped to, the largest load current that passes without a trip). The part has three terminals (VIN, GND, VOUT), so its ratings come in three groups: of the Zener (breakdownVoltage, zenerTestCurrent, leakageCurrent), of the PPTC portion between VIN and VOUT (holdCurrent, seriesResistance, maximumResistanceAfterTrip, interruptVoltage) and of the part under a fault (faultCurrent, maximumInputVoltage, peakPulseCurrent, the ESD ratings, maximumTrippedPowerDissipation). Quantities that an existing block already defines keep its name and meaning: breakdownVoltage and zenerTestCurrent as in SAS diode; holdCurrent, ratingTemperature and maximumResistanceAfterTrip as in resettableFuseElectrical; seriesResistance as in electronicCurrentLimiterElectrical; leakageCurrent, leakageCurrentVoltage, esdVoltageContact and esdVoltageAir as in esdSuppressorElectrical. Characteristics are stated at 25 C unless a field says otherwise. A test condition requires the value it qualifies.",
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "breakdownVoltage": {
+                    "description": "Zener voltage V_Z of the clamp, in V, at zenerTestCurrent, measured at the output ('VZ = VOUT'): the voltage the output is clamped to (ZEN056V230A16LS 'VZ Min 5.45, Typ 5.6, Max 5.75' = {minimum 5.45, nominal 5.6, maximum 5.75}; a specification that prints no typical, as series YC/YM, gives no nominal). Same name and meaning as SAS diode breakdownVoltage, which for a Zener is V_Z: there is deliberately no separate zenerVoltage field. A PEAS dimensionWithTolerance: the printed typical in nominal, the printed minimum / maximum in minimum / maximum; a value the sheet prints only in its Max. column is written {\"maximum\": x} alone, never as a nominal. Resolve with resolve_dimensional_values (PEAS DimensionJson.hpp), never by reading a key.",
+                    "$ref": "https://psma.com/peas/utils.json#/$defs/dimensionWithTolerance"
+                },
+                "zenerTestCurrent": {
+                    "description": "I_zt: 'the current at which Vz is measured (VZ = VOUT)', in A (ZEN056V230A16LS 0.1; ZEN056V130A16YM 0.01). Same name and meaning as SAS diode zenerTestCurrent. Absent = not printed.",
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                },
+                "leakageCurrent": {
+                    "description": "Leakage current, in A, at leakageCurrentVoltage ('Leakage Current: Test Voltage 5.25 V, Max Current 10 mA' = {maximum 0.01}). The specifications print the column without a definition; every test voltage they print lies just below the minimum Zener voltage. Same name and shape as esdSuppressorElectrical leakageCurrent. A PEAS dimensionWithTolerance: the printed typical in nominal, the printed minimum / maximum in minimum / maximum; a value the sheet prints only in its Max. column is written {\"maximum\": x} alone, never as a nominal. Resolve with resolve_dimensional_values (PEAS DimensionJson.hpp), never by reading a key.",
+                    "$ref": "https://psma.com/peas/utils.json#/$defs/dimensionWithTolerance"
+                },
+                "leakageCurrentVoltage": {
+                    "description": "Test voltage at which leakageCurrent is stated, in V ('Test Voltage' 5.25). Same name as esdSuppressorElectrical leakageCurrentVoltage. Absent = not printed.",
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                },
+                "holdCurrent": {
+                    "description": "I_HOLD: 'Maximum steady state IPTC (current entering or exiting the VIN pin of the device) that will not generate a trip event at the specified temperature', in A, at ratingTemperature ('IHOLD @ 20 C' 2.3). The specification 'assumes IFLT (current flowing through the Zener diode) is sufficiently low so as to prevent the diode from acting as a heat source'; 'Testing is conducted with an \"open\" Zener'. Same name and meaning as resettableFuseElectrical holdCurrent. One value at one ratingTemperature: the second hold current that three specifications print at 60 C has no field.",
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                },
+                "ratingTemperature": {
+                    "description": "Ambient temperature at which holdCurrent is stated, in Celsius ('IHOLD @ 20 C' = 20). Same name as resettableFuseElectrical ratingTemperature; here it qualifies holdCurrent only (the resistances are stated 'at room temperature', the other characteristics at 25 C). Absent = not printed.",
+                    "type": "number"
+                },
+                "seriesResistance": {
+                    "description": "R_Typ: 'Resistance between VIN and VOUT pins during normal operation at room temperature' (the PPTC layer before any trip), in Ohm ('R Typ' 0.04 = {nominal 0.04}). Same name as electronicCurrentLimiterElectrical seriesResistance: the resistance the part adds in series with the line while it conducts. A PEAS dimensionWithTolerance: the printed typical in nominal, the printed minimum / maximum in minimum / maximum; a value the sheet prints only in its Max. column is written {\"maximum\": x} alone, never as a nominal. Resolve with resolve_dimensional_values (PEAS DimensionJson.hpp), never by reading a key.",
+                    "$ref": "https://psma.com/peas/utils.json#/$defs/dimensionWithTolerance"
+                },
+                "maximumResistanceAfterTrip": {
+                    "description": "R1_Max: 'The maximum resistance between VIN and VOUT pins at room temperature, one hour after 1st trip or after reflow soldering', in Ohm ('R1Max' 0.06). Same name and meaning as resettableFuseElectrical maximumResistanceAfterTrip.",
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                },
+                "interruptVoltage": {
+                    "description": "V_INT Max: largest voltage across the PPTC portion of the part (VIN - VOUT) that the part survives when it trips, in V, at interruptVoltageTestCurrent ('VINT Max 16 V, Test Current 5 A'). The series LS specifications define it as 'the voltage (VIN-VOUT) at which typical qualification devices (98% devices, 95% confidence) survived at least 100 trip cycles and 24 hours trip endurance at the specified voltage (VIN-VOUT) and current (IPTC)'; series YC/YM as 'the maximum voltage at which devices can be survived according to typical qualification process at the specified voltage and current'. Both: 'VINT Max testing is conducted using a \"shorted\" load (VOUT = 0 V)' and 'VINT Max is a survivability rating, not a performance rating'. A rating (one guaranteed value), so a plain number. For the PPTC portion of this three-terminal part it is what maximumVoltage is for a two-terminal resettableFuse; it keeps the maker's name because the whole part has a voltage rating of its own (maximumInputVoltage). Read it from the specification, never from the part number (ZEN056V130A16YM prints 14).",
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                },
+                "interruptVoltageTestCurrent": {
+                    "description": "Current through the PPTC portion (I_PTC) at which interruptVoltage is stated, in A ('Test Current' 5). The counterpart of resettableFuseElectrical maximumFaultCurrent. Absent = not printed.",
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                },
+                "maximumInputVoltage": {
+                    "description": "V_IN Max: 'the maximum voltage rating of the whole device at which devices can be survived according to typical qualification process at specified voltage and current', for each polarity of the input, with the test current it is stated at ('VIN Max 20 / -14' V at 'Test Current 3 / -3' A = positive {voltage 20, testCurrent 3}, negative {voltage 14, testCurrent 3}). 'Testing conducted with no load connected to VOUT'; 'VIN Max is a survivability rating, not a performance rating'. Printed by the series YC/YM specifications; series LS prints none. Kept apart from interruptVoltage, which rates the PPTC portion alone with the output shorted.",
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                        "positive": {
+                            "description": "Input positive to ground.",
+                            "$ref": "#/$defs/polymerProtectedZenerInputVoltage"
+                        },
+                        "negative": {
+                            "description": "Input negative to ground (reversed).",
+                            "$ref": "#/$defs/polymerProtectedZenerInputVoltage"
+                        }
+                    },
+                    "minProperties": 1
+                },
+                "faultCurrent": {
+                    "description": "I_FLT Max: largest RMS fault current through the diode portion of the part, for each direction of the current, with the input voltage it is stated at ('IFLT Max +5 / -40' A at 'Test Voltage +16 / -12' V). Series LS: 'IFLT Max relates to the steady state current flowing through the diode portion of the PolyZen device in a fault condition, prior to a trip event'; 'RMS fault currents above IFLT Max may permanently damage the diode portion'. Series YC/YM: 'Maximum RMS fault current the device can withstand and remain resettable'. Both: 'Specification is dependent on the direction of current flow', and testing is conducted with no load connected to VOUT (I_OUT = 0). `positive` holds the figures printed with a plus sign or with none (input above the Zener voltage: the overvoltage fault), `negative` those printed with a minus sign (input reversed: the reverse-bias fault, the diode conducting forward). Kept apart from resettableFuseElectrical maximumFaultCurrent, which is the current through a tripped PPTC at its V_max and whose counterpart here is interruptVoltageTestCurrent.",
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                        "positive": {
+                            "description": "Input positive to ground (overvoltage fault).",
+                            "$ref": "#/$defs/polymerProtectedZenerFaultCurrent"
+                        },
+                        "negative": {
+                            "description": "Input negative to ground (reverse-bias fault).",
+                            "$ref": "#/$defs/polymerProtectedZenerFaultCurrent"
+                        }
+                    },
+                    "minProperties": 1
+                },
+                "peakPulseCurrent": {
+                    "description": "Peak pulse current the part withstands, with the impulse it is stated at ('Peak pulse current, 8/20 us pulse (IEC 61000-4-5)' 150 A = {current 150, waveform '8/20'}). A pulseRating, so the waveform is required: a surge current without its printed waveform is not recorded. Printed by the series YC/YM specifications; series LS prints none.",
+                    "$ref": "#/$defs/pulseRating"
+                },
+                "esdVoltageContact": {
+                    "description": "IEC 61000-4-2 contact-discharge withstand rating, in V, as a magnitude ('ESD withstand (IEC 61000-4-2) Contact +/- 30 kV' = 30000). Same name and meaning as esdSuppressorElectrical and SAS diode esdVoltageContact.",
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                },
+                "esdVoltageAir": {
+                    "description": "IEC 61000-4-2 air-discharge withstand rating, in V, as a magnitude ('Air +/- 30 kV' = 30000). Same name and meaning as esdSuppressorElectrical and SAS diode esdVoltageAir.",
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                },
+                "maximumTrippedPowerDissipation": {
+                    "description": "Largest power the part dissipates in the tripped state, in W, at maximumTrippedPowerDissipationVoltage, 'as measured on Littelfuse test boards' ('Tripped Power Dissipation Max: Value 1.0 W, Test Voltage 16 V' = 1.0). A maximum (one guaranteed value), so a plain number, as maximumResistanceAfterTrip. Kept apart from resettableFuseElectrical trippedPowerDissipation, which is a typical value: a maximum and a typical of the same quantity do not share a field name.",
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                },
+                "maximumTrippedPowerDissipationVoltage": {
+                    "description": "Test voltage at which maximumTrippedPowerDissipation is stated, in V ('Test Voltage' 16). The specifications do not say between which terminals it is applied. Absent = not printed.",
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                }
+            },
+            "required": [
+                "breakdownVoltage",
+                "holdCurrent"
+            ],
+            "dependentRequired": {
+                "leakageCurrentVoltage": [
+                    "leakageCurrent"
+                ],
+                "interruptVoltageTestCurrent": [
+                    "interruptVoltage"
+                ],
+                "maximumTrippedPowerDissipationVoltage": [
+                    "maximumTrippedPowerDissipation"
                 ]
             }
         },
