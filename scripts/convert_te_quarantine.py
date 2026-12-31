@@ -438,9 +438,11 @@ def parse_switch(row, category):
             m = re.match(NUM + DASH + NUM + r"\s*seconds Trip Time at " + NUM + r"%$", tok)
             if m:
                 mult = float(m.group(3)) / 100.0
-                trip["tripCurve"] = {"currentMultiple": [mult, mult],
-                                     "time": [float(m.group(1)), float(m.group(2))],
-                                     "bound": "nominal"}
+                # "a - b seconds Trip Time at x%" is a min..max window at one multiple:
+                # a one-point band, not a vertical two-point curve.
+                trip["tripCurveBand"] = {
+                    "minimum": {"currentMultiple": [mult], "time": [float(m.group(1))]},
+                    "maximum": {"currentMultiple": [mult], "time": [float(m.group(2))]}}
             m = re.match(NUM + r"\s*\(Max\) seconds Trip Time at " + NUM + r"%$", tok, re.I)
             if m:
                 mult = float(m.group(2)) / 100.0

@@ -1,0 +1,174 @@
+{
+  "inputs": {
+    "operatingPoints": [
+      {
+        "name": "230 V AC equipment inlet, 2.5 A load (illustrative design point)",
+        "conditions": {
+          "ambientTemperature": 23
+        },
+        "excitationsPerPort": [
+          {
+            "port": "pole1",
+            "excitation": {
+              "frequency": 50,
+              "voltage": {
+                "processed": {
+                  "label": "custom",
+                  "offset": 0,
+                  "peak": 325
+                }
+              },
+              "current": {
+                "processed": {
+                  "label": "custom",
+                  "offset": 0,
+                  "peak": 3.54
+                }
+              }
+            }
+          }
+        ]
+      }
+    ],
+    "designRequirements": {
+      "name": "Equipment overload protection, 3 A thermal, snap-in",
+      "deviceType": "switch",
+      "actuatorType": "pushButton",
+      "tripRatedCurrent": 3,
+      "contactForm": {
+        "poles": 1,
+        "throw": "normallyOpen"
+      },
+      "minimumSwitchedCurrent": 3,
+      "minimumSwitchedVoltage": 240,
+      "switchedVoltageType": "ac",
+      "loadType": "resistive",
+      "role": "overcurrentProtection",
+      "allowedTechnologies": [
+        "circuitBreaker"
+      ]
+    }
+  },
+  "switch": {
+    "manufacturerInfo": {
+      "name": "SCHURTER",
+      "reference": "4404.0018",
+      "datasheetUrl": "https://www.schurter.com/datasheet/typ_T9-611.pdf",
+      "datasheetInfo": {
+        "part": {
+          "series": "T9-611",
+          "partNumber": "4404.0018",
+          "technology": "circuitBreaker",
+          "description": "Circuit Breaker for Equipment thermal, Snap-in type, Fuseholder style, 1 pole"
+        },
+        "electrical": {
+          "trip": {
+            "mechanism": "thermal",
+            "ratedCurrent": 3.0,
+            "tripCurveBand": {
+              "minimum": {
+                "currentMultiple": [
+                  1.1,
+                  1.15,
+                  1.2,
+                  1.3,
+                  1.4,
+                  1.5,
+                  1.6,
+                  1.7,
+                  2.0,
+                  2.5,
+                  3.0,
+                  4.0,
+                  5.0,
+                  6.0,
+                  8.0,
+                  10.0
+                ],
+                "time": [
+                  273.0,
+                  96.1,
+                  51.7,
+                  24.2,
+                  14.0,
+                  9.62,
+                  7.3,
+                  5.93,
+                  3.54,
+                  1.86,
+                  1.18,
+                  0.618,
+                  0.41,
+                  0.307,
+                  0.206,
+                  0.154
+                ]
+              },
+              "maximum": {
+                "currentMultiple": [
+                  1.7,
+                  2.0,
+                  2.5,
+                  3.0,
+                  4.0,
+                  5.0,
+                  6.0,
+                  8.0,
+                  10.0
+                ],
+                "time": [
+                  100.0,
+                  24.8,
+                  8.79,
+                  4.84,
+                  2.29,
+                  1.46,
+                  1.05,
+                  0.67,
+                  0.482
+                ]
+              }
+            }
+          },
+          "contacts": {
+            "form": {
+              "poles": 1
+            },
+            "ratedCurrent": 3.0,
+            "ratedVoltage": 240.0,
+            "ratedVoltageType": "ac"
+          }
+        },
+        "provenance": [
+          {
+            "fields": [
+              "partNumber",
+              "part.technology",
+              "electrical.contacts",
+              "electrical.trip",
+              "part.description"
+            ],
+            "source": "manufacturerDatasheet",
+            "sourceUrl": "https://www.schurter.com/datasheet/typ_T9-611.pdf",
+            "sourceName": "SCHURTER product datasheet (PDF)",
+            "verification": "partNamed",
+            "retrievedDate": "2026-12-12",
+            "verificationDate": "2026-12-12"
+          },
+          {
+            "fields": [
+              "electrical.trip.tripCurveBand"
+            ],
+            "source": "manufacturerDatasheet",
+            "sourceUrl": "https://www.schurter.com/datasheet/typ_T9-611.pdf",
+            "sourceName": "SCHURTER T9-611 datasheet p.3, Time-Current-Curves, 3 A (TC-2), ambient +23 degC",
+            "verification": "seriesConfirmed",
+            "retrievedDate": "2026-12-12",
+            "verificationDate": "2026-12-31"
+          }
+        ]
+      }
+    }
+  },
+  "outputs": []
+}

@@ -305,7 +305,7 @@
                     "minimum": 0
                 },
                 "tripCurve": {
-                    "description": "Time-current trip curve as paired arrays. Index-aligned: `time[i]` is the trip time at `currentMultiple[i]` times the rated current. This is the single most useful thing on a breaker datasheet and the reason a breaker is not simply a switch.",
+                    "description": "ONE published time-current curve as paired arrays: a sheet that prints a single trip curve, or only one edge of its band. Index-aligned: `time[i]` is the trip time at `currentMultiple[i]` times the rated current. A sheet that prints a min..max trip BAND (two edges), or a min..max trip-time window at an overload multiple, goes in tripCurveBand instead; the two slots are exclusive. This is the single most useful thing on a breaker datasheet and the reason a breaker is not simply a switch.",
                     "type": "object",
                     "additionalProperties": false,
                     "properties": {
@@ -342,6 +342,9 @@
                         "time"
                     ]
                 },
+                "tripCurveBand": {
+                    "$ref": "#/$defs/tripCurveBand"
+                },
                 "curveClass": {
                     "description": "Instantaneous-trip curve letter as printed (IEC 60898-1 / IEC 60947-2): 'B' 3-5 x I_n, 'C' 5-10 x I_n, 'D' 10-20 x I_n, 'K' 8-14 x I_n (motors/transformers), 'Z' 2-3 x I_n (semiconductors). Thermal-only breakers have no letter: leave absent.",
                     "type": "string",
@@ -358,7 +361,64 @@
                     "type": "boolean"
                 }
             },
-            "required": []
+            "required": [],
+            "not": {
+                "description": "tripCurve (one curve) and tripCurveBand (two edges) are exclusive: a record states the sheet's trip characteristic once.",
+                "required": [
+                    "tripCurve",
+                    "tripCurveBand"
+                ]
+            }
+        },
+        "tripCurveEdge": {
+            "title": "tripCurveEdge",
+            "description": "One edge of a published time-current trip band, as paired arrays: `time[i]` is the trip time at `currentMultiple[i]` times trip.ratedCurrent. A single point is allowed, for a sheet that prints only a min..max trip-time window at one multiple (e.g. '4 to 40 seconds at 200%'). Equal lengths and rising multiples cannot be checked by JSON Schema; the ingest gate and Blade Runner check them.",
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "currentMultiple": {
+                    "description": "Overload as a multiple of trip.ratedCurrent (2 = 200% of rating), dimensionless.",
+                    "type": "array",
+                    "items": {
+                        "type": "number",
+                        "exclusiveMinimum": 0
+                    },
+                    "minItems": 1
+                },
+                "time": {
+                    "description": "Trip time at each overload multiple, in s.",
+                    "type": "array",
+                    "items": {
+                        "type": "number",
+                        "exclusiveMinimum": 0
+                    },
+                    "minItems": 1
+                }
+            },
+            "required": [
+                "currentMultiple",
+                "time"
+            ]
+        },
+        "tripCurveBand": {
+            "title": "tripCurveBand",
+            "description": "The published time-current trip BAND of a circuit breaker: both edges, each as printed. minimum is the fast edge (the earliest the breaker may trip: below it, it must not trip); maximum is the slow edge (the latest it may trip: above it, it must have tripped). The edges may be sampled at different multiples. maximum time >= minimum time at every multiple both edges cover cannot be checked by JSON Schema; the ingest gate and Blade Runner check it. A sheet printing one band per rated-current group stores, in each part, the band of the group that part belongs to.",
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "minimum": {
+                    "description": "Fast edge of the band.",
+                    "$ref": "#/$defs/tripCurveEdge"
+                },
+                "maximum": {
+                    "description": "Slow edge of the band.",
+                    "$ref": "#/$defs/tripCurveEdge"
+                }
+            },
+            "required": [
+                "minimum",
+                "maximum"
+            ]
         },
         "thermal": {
             "title": "switchThermal",

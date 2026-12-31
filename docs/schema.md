@@ -335,11 +335,20 @@ discriminator — with `technology` absent the `if` fails and the `else` applies
 | `resettable` | — | |
 | `interruptingCapacity` | A | Maximum prospective fault current safely interrupted |
 | `curveClass` | — | Instantaneous-trip curve letter as printed (IEC 60898-1 / IEC 60947-2): `B` 3–5 × I_n, `C` 5–10 × I_n, `D` 10–20 × I_n, `K` 8–14 × I_n, `Z` 2–3 × I_n. Thermal-only breakers have no letter: leave it absent. `tripCurve` cannot carry it |
-| `tripCurve` | — | `{currentMultiple[], time[], bound}` — index-aligned; `time[i]` is the trip time at `currentMultiple[i]` × rated current. `bound` is `minimum` / `nominal` / `maximum` (which edge of the published band) |
+| `tripCurve` | — | `{currentMultiple[], time[], bound}` — index-aligned; `time[i]` is the trip time at `currentMultiple[i]` × rated current. `bound` is `minimum` / `nominal` / `maximum` (which edge of the published band). For a sheet that prints ONE curve, or one edge only. Exclusive with `tripCurveBand` |
+| `tripCurveBand` | — | `{minimum, maximum}`, both required: the two edges of a published trip **band**, each `{currentMultiple[], time[]}` (index-aligned, times in s, ≥ 1 point). `minimum` is the fast edge, `maximum` the slow edge; the edges may be sampled at different multiples. A min..max trip-time window at one multiple ("4 to 40 seconds at 200%") is a one-point band. Exclusive with `tripCurve` |
 | `ambientCompensated` | — | |
 
 `tripCurve` is the single most useful thing on a breaker datasheet, and the reason a
 breaker is not simply a switch.
+
+Most breaker sheets print the trip characteristic as a shaded **band** between a fast and a
+slow edge, often one band per rated-current group (SCHURTER T9 "TC-1"/"TC-2"). Store such a
+sheet in `tripCurveBand`, the band of the group the part belongs to, never as one
+`tripCurve` and never as a vertical two-point curve at one multiple. JSON Schema cannot
+compare arrays, so equal lengths, rising multiples and `maximum` ≥ `minimum` where both
+edges are sampled are checked by the ingest gate and Blade Runner. Example:
+[`examples/17_switch_circuit_breaker_band_schurter_4404_0018.json`](../examples/17_switch_circuit_breaker_band_schurter_4404_0018.json).
 
 ### switch.mechanical
 

@@ -416,6 +416,66 @@ def test_breaker_trip_curve_pairs_required(emas_validator, breaker_doc):
     assert_invalid(emas_validator, breaker_doc)
 
 
+BAND_EXAMPLE = "17_switch_circuit_breaker_band_schurter_4404_0018.json"
+
+
+@pytest.fixture
+def band_doc():
+    return _load(EXAMPLES_DIR / BAND_EXAMPLE)
+
+
+def _band_trip(doc):
+    return doc["switch"]["manufacturerInfo"]["datasheetInfo"]["electrical"]["trip"]
+
+
+def test_breaker_trip_band_example_validates(emas_validator, band_doc):
+    assert_valid(emas_validator, band_doc)
+
+
+@pytest.mark.parametrize("edge", ["minimum", "maximum"])
+def test_trip_band_needs_both_edges(emas_validator, band_doc, edge):
+    """A band is two edges; a sheet printing one edge only keeps using tripCurve with its bound."""
+    del _band_trip(band_doc)["tripCurveBand"][edge]
+    assert_invalid(emas_validator, band_doc)
+
+
+def test_trip_band_rejects_a_third_edge(emas_validator, band_doc):
+    band = _band_trip(band_doc)["tripCurveBand"]
+    band["nominal"] = band["minimum"]
+    assert_invalid(emas_validator, band_doc)
+
+
+def test_trip_band_edge_carries_no_bound(emas_validator, band_doc):
+    """The edge's key names it; a bound inside an edge would say it twice and could disagree."""
+    _band_trip(band_doc)["tripCurveBand"]["minimum"]["bound"] = "minimum"
+    assert_invalid(emas_validator, band_doc)
+
+
+def test_trip_band_single_point_window_valid(emas_validator, band_doc):
+    """'4 to 40 seconds at 200%' is a one-point band, not a vertical two-point curve."""
+    _band_trip(band_doc)["tripCurveBand"] = {
+        "minimum": {"currentMultiple": [2.0], "time": [4.0]},
+        "maximum": {"currentMultiple": [2.0], "time": [40.0]},
+    }
+    assert_valid(emas_validator, band_doc)
+
+
+def test_trip_band_zero_time_rejected(emas_validator, band_doc):
+    _band_trip(band_doc)["tripCurveBand"]["minimum"]["time"][0] = 0
+    assert_invalid(emas_validator, band_doc)
+
+
+def test_trip_curve_and_band_exclusive(emas_validator, band_doc, breaker_doc):
+    _band_trip(band_doc)["tripCurve"] = _band_trip(breaker_doc)["tripCurve"]
+    assert_invalid(emas_validator, band_doc)
+
+
+def test_trip_band_rejected_on_non_breaker(emas_validator, switch_doc, band_doc):
+    switch_doc["switch"]["manufacturerInfo"]["datasheetInfo"]["electrical"]["trip"] = {
+        "tripCurveBand": _band_trip(band_doc)["tripCurveBand"]}
+    assert_invalid(emas_validator, switch_doc)
+
+
 def test_unknown_trip_mechanism_rejected(emas_validator, breaker_doc):
     breaker_doc["switch"]["manufacturerInfo"]["datasheetInfo"]["electrical"]["trip"]["mechanism"] = "wishful"
     assert_invalid(emas_validator, breaker_doc)
